@@ -1,0 +1,5 @@
+# Netlify redirects for SPA
+/*    /index.html   200
+
+# API redirects (if using Netlify)
+/api/*  https://seusite.com/api/:splat  200

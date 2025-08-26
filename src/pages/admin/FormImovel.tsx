@@ -1,0 +1,668 @@
+import React, { useState, useEffect } from 'react';
+import { useNavigate, useParams } from 'react-router-dom';
+import { Save, ArrowLeft, Plus, X } from 'lucide-react';
+import { useTheme } from '../../contexts/ThemeContext';
+import { useImoveis } from '../../hooks/useImoveis';
+import { Imovel } from '../../data/mockData';
+import { ImageUpload } from '../../components/admin/ImageUpload';
+import { ImageFile } from '../../utils/imageUtils';
+
+export function FormImovel() {
+  const { theme } = useTheme();
+  const navigate = useNavigate();
+  const { id } = useParams();
+  const { addImovel, updateImovel, getImovelById, imoveis, isLoading: imoveisLoading, isInitialized } = useImoveis();
+  const isEditing = Boolean(id);
+
+  const [formData, setFormData] = useState({
+    titulo: '',
+    descricao: '',
+    metros_quadrados: 0,
+    valor: 0,
+    quartos: 1,
+    banheiros: 1,
+    garagem: 0,
+    tipo: 'apartamento' as Imovel['tipo'],
+    bairro: '',
+    cidade: '',
+    estado: '',
+    fotos: [] as ImageFile[],
+    capa: '',
+    coverImageId: '',
+    link_localizacao: '',
+    link_video: '',
+    campos_visiveis: {
+      quartos: true,
+      banheiros: true,
+      garagem: true,
+      metros_quadrados: true
+    },
+    campos_customizados: {} as { [key: string]: string }
+  });
+
+  const [novoCampo, setNovoCampo] = useState({ nome: '', valor: '' });
+
+  const [isLoading, setIsLoading] = useState(false);
+
+  // Atualizar título da página
+  React.useEffect(() => {
+    const titulo = isEditing ? `Editar Imóvel - ${theme.siteName}` : `Novo Imóvel - ${theme.siteName}`;
+    document.title = titulo;
+    
+    return () => {
+      document.title = theme.siteName;
+    };
+  }, [isEditing, theme.siteName]);
+
+  // Carregar dados do imóvel para edição
+  useEffect(() => {
+    if (isEditing && id && isInitialized && !imoveisLoading) {
+      console.log('FormImovel - Carregando imóvel para edição, ID:', id);
+      console.log('FormImovel - Total de imóveis disponíveis:', imoveis.length);
+      console.log('FormImovel - IDs dos imóveis:', imoveis.map(i => ({ id: i.id, titulo: i.titulo })));
+      const imovel = getImovelById(id);
+      console.log('FormImovel - Imóvel encontrado para edição:', imovel);
+      if (imovel) {
+        setFormData({
+          titulo: imovel.titulo,
+          descricao: imovel.descricao,
+          metros_quadrados: imovel.metros_quadrados,
+          valor: imovel.valor,
+          quartos: imovel.quartos,
+          banheiros: imovel.banheiros,
+          garagem: imovel.garagem,
+          tipo: imovel.tipo,
+          bairro: imovel.bairro,
+          cidade: imovel.cidade,
+          estado: imovel.estado,
+          fotos: imovel.fotos,
+          capa: imovel.capa,
+          coverImageId: imovel.coverImageId,
+          link_localizacao: imovel.link_localizacao,
+          link_video: imovel.link_video,
+          campos_visiveis: imovel.campos_visiveis || {
+            quartos: true,
+            banheiros: true,
+            garagem: true,
+            metros_quadrados: true
+          },
+          campos_customizados: imovel.campos_customizados || {}
+        });
+      } else {
+        console.log('FormImovel - Imóvel não encontrado, redirecionando');
+        navigate('/admin');
+      }
+    }
+  }, [id, isEditing, getImovelById, navigate, imoveisLoading, isInitialized, imoveis]);
+
+  // Mostrar loading enquanto carrega dados para edição
+  if (isEditing && (!isInitialized || imoveisLoading)) {
+    return (
+      <div className="min-h-screen bg-gray-50 flex items-center justify-center">
+        <div className="text-center">
+          <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-blue-600 mx-auto mb-4"></div>
+          <p className="text-gray-600">
+            {!isInitialized ? 'Carregando dados...' : 'Carregando imóvel para edição...'}
+          </p>
+        </div>
+      </div>
+    );
+  }
+
+  const handleChange = (e: React.ChangeEvent<HTMLInputElement | HTMLTextAreaElement | HTMLSelectElement>) => {
+    const { name, value, type } = e.target;
+    setFormData(prev => ({
+      ...prev,
+      [name]: type === 'number' ? Number(value) : value
+    }));
+  };
+
+  const handleImagesChange = (images: ImageFile[]) => {
+    setFormData(prev => ({
+      ...prev,
+      fotos: images
+    }));
+  };
+
+  const handleCoverChange = (imageId: string) => {
+    const coverImage = formData.fotos.find(img => img.id === imageId);
+    setFormData(prev => ({
+      ...prev,
+      coverImageId: imageId,
+      capa: coverImage?.url || ''
+    }));
+  };
+
+  const handleCampoVisibilidadeChange = (campo: keyof typeof formData.campos_visiveis) => {
+    setFormData(prev => ({
+      ...prev,
+      campos_visiveis: {
+        ...prev.campos_visiveis,
+        [campo]: !prev.campos_visiveis[campo]
+      }
+    }));
+  };
+
+  const adicionarCampoCustomizado = () => {
+    if (novoCampo.nome && novoCampo.valor) {
+      setFormData(prev => ({
+        ...prev,
+        campos_customizados: {
+          ...prev.campos_customizados,
+          [novoCampo.nome]: novoCampo.valor
+        }
+      }));
+      setNovoCampo({ nome: '', valor: '' });
+    }
+  };
+
+  const removerCampoCustomizado = (nomeCampo: string) => {
+    setFormData(prev => {
+      const novosCampos = { ...prev.campos_customizados };
+      delete novosCampos[nomeCampo];
+      return {
+        ...prev,
+        campos_customizados: novosCampos
+      };
+    });
+  };
+
+  const handleSubmit = async (e: React.FormEvent) => {
+    e.preventDefault();
+    setIsLoading(true);
+    
+    console.log('FormImovel - Iniciando submit:', { isEditing, id });
+    console.log('FormImovel - Dados do formulário:', formData);
+
+    try {
+      // Validação básica
+      if (!formData.titulo || !formData.descricao || !formData.cidade || !formData.bairro) {
+        alert('Por favor, preencha todos os campos obrigatórios.');
+        setIsLoading(false);
+        return;
+      }
+
+      if (formData.fotos.length === 0) {
+        alert('É obrigatório adicionar pelo menos uma foto do imóvel.');
+        setIsLoading(false);
+        return;
+      }
+
+      // Garantir que há uma capa definida
+      const coverImageId = formData.coverImageId || formData.fotos[0]?.id || '';
+      const coverImage = formData.fotos.find(img => img.id === coverImageId) || formData.fotos[0];
+      const coverImageUrl = coverImage?.url || '';
+
+      const imovelData = {
+        ...formData,
+        coverImageId,
+        capa: coverImageUrl,
+        fotos: formData.fotos // Garantir que as fotos sejam salvas corretamente
+      };
+
+      console.log('Salvando imóvel:', imovelData); // Debug
+
+      if (isEditing && id) {
+        console.log('FormImovel - Atualizando imóvel existente');
+        await updateImovel(id, imovelData);
+        console.log('Imóvel atualizado com sucesso');
+      } else {
+        console.log('FormImovel - Criando novo imóvel');
+        const novoImovel = await addImovel(imovelData);
+        console.log('Novo imóvel criado:', novoImovel);
+      }
+
+      // Aguardar um pouco para garantir que foi salvo
+      await new Promise(resolve => setTimeout(resolve, 500));
+
+      console.log('FormImovel - Navegando para /admin');
+      navigate('/admin');
+    } catch (error) {
+      console.error('Erro ao salvar imóvel:', error);
+      alert('Erro ao salvar imóvel: ' + (error as Error).message);
+    } finally {
+      setIsLoading(false);
+    }
+  };
+
+  return (
+   <div className="bg-gray-50">
+     <div className="container mx-auto px-4 sm:px-6 lg:px-8 py-8">
+        {/* Header */}
+        <div className="flex items-center space-x-4 mb-8">
+          <button
+            onClick={() => navigate('/admin')}
+            className="flex items-center space-x-2 text-gray-600 hover:text-gray-900 transition-colors"
+          >
+            <ArrowLeft size={20} />
+            <span>Voltar</span>
+          </button>
+          <h1 className="text-3xl font-bold text-gray-900">
+            {isEditing ? 'Editar Imóvel' : 'Novo Imóvel'}
+          </h1>
+        </div>
+
+        <form onSubmit={handleSubmit} className="space-y-8">
+          {/* Informações Básicas */}
+          <div className="bg-white p-6 rounded-xl shadow-md">
+            <h2 className="text-xl font-semibold text-gray-900 mb-6">Informações Básicas</h2>
+            
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+              <div className="md:col-span-2">
+                <label className="block text-sm font-medium text-gray-700 mb-2">
+                  Título *
+                </label>
+                <input
+                  type="text"
+                  name="titulo"
+                  required
+                  value={formData.titulo}
+                  onChange={handleChange}
+                  className="w-full p-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500"
+                  placeholder="Ex: Apartamento Moderno no Centro"
+                />
+              </div>
+
+              <div className="md:col-span-2">
+                <label className="block text-sm font-medium text-gray-700 mb-2">
+                  Descrição *
+                </label>
+                <textarea
+                  name="descricao"
+                  required
+                  rows={4}
+                  value={formData.descricao}
+                  onChange={handleChange}
+                  className="w-full p-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500"
+                  style={{ 
+                    fontFamily: 'inherit',
+                    lineHeight: '1.5',
+                    resize: 'vertical'
+                  }}
+                  placeholder="Descreva as características e diferenciais do imóvel..."
+                  onPaste={(e) => {
+                    // Permitir colagem de texto formatado com emojis
+                    const clipboardData = e.clipboardData;
+                    const textData = clipboardData.getData('text/plain');
+                    
+                    if (textData) {
+                      // Preservar emojis e formatação básica
+                      setTimeout(() => {
+                        const target = e.target as HTMLTextAreaElement;
+                        const start = target.selectionStart;
+                        const end = target.selectionEnd;
+                        const currentValue = target.value;
+                        
+                        const newValue = currentValue.substring(0, start) + textData + currentValue.substring(end);
+                        setFormData(prev => ({ ...prev, descricao: newValue }));
+                        
+                        // Restaurar posição do cursor
+                        setTimeout(() => {
+                          target.selectionStart = target.selectionEnd = start + textData.length;
+                        }, 0);
+                      }, 0);
+                    }
+                  }}
+                />
+                <p className="text-sm text-gray-500 mt-1">
+                  💡 Dica: Você pode colar texto formatado de outros sites. Emojis são suportados! 😊🏠✨
+                </p>
+              </div>
+
+              <div>
+                <label className="block text-sm font-medium text-gray-700 mb-2">
+                  Tipo *
+                </label>
+                <select
+                  name="tipo"
+                  required
+                  value={formData.tipo}
+                  onChange={handleChange}
+                  className="w-full p-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500"
+                >
+                  <option value="apartamento">Apartamento</option>
+                  <option value="casa">Casa</option>
+                  <option value="kitnet">Kitnet</option>
+                  <option value="cobertura">Cobertura</option>
+                  <option value="sobrado">Sobrado</option>
+                  <option value="chacara">Chácara</option>
+                  <option value="fazenda">Fazenda</option>
+                  <option value="terreno">Terreno</option>
+                </select>
+              </div>
+
+              <div>
+                <label className="block text-sm font-medium text-gray-700 mb-2">
+                  Valor (R$) *
+                </label>
+                <input
+                  type="number"
+                  name="valor"
+                  required
+                  min="0"
+                  value={formData.valor}
+                  onChange={handleChange}
+                  className="w-full p-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500"
+                  placeholder="450000"
+                />
+              </div>
+
+              <div>
+                <label className="block text-sm font-medium text-gray-700 mb-2">
+                  Área (m²) *
+                </label>
+                <input
+                  type="number"
+                  name="metros_quadrados"
+                  required
+                  min="1"
+                  value={formData.metros_quadrados}
+                  onChange={handleChange}
+                  className="w-full p-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500"
+                  placeholder="85"
+                />
+              </div>
+
+              <div>
+                <label className="block text-sm font-medium text-gray-700 mb-2">
+                  Quartos *
+                </label>
+                <input
+                  type="number"
+                  name="quartos"
+                  required
+                  min="1"
+                  value={formData.quartos}
+                  onChange={handleChange}
+                  className="w-full p-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500"
+                />
+              </div>
+
+              <div>
+                <label className="block text-sm font-medium text-gray-700 mb-2">
+                  Banheiros *
+                </label>
+                <input
+                  type="number"
+                  name="banheiros"
+                  required
+                  min="1"
+                  value={formData.banheiros}
+                  onChange={handleChange}
+                  className="w-full p-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500"
+                />
+              </div>
+
+              <div>
+                <label className="block text-sm font-medium text-gray-700 mb-2">
+                  Vagas de Garagem
+                </label>
+                <input
+                  type="number"
+                  name="garagem"
+                  min="0"
+                  value={formData.garagem}
+                  onChange={handleChange}
+                  className="w-full p-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500"
+                />
+              </div>
+            </div>
+          </div>
+
+          {/* Configuração de Campos Visíveis */}
+          <div className="bg-white p-6 rounded-xl shadow-md">
+            <h2 className="text-xl font-semibold text-gray-900 mb-6">Campos Visíveis na Descrição</h2>
+            
+            <div className="grid grid-cols-2 md:grid-cols-4 gap-4 mb-6">
+              <label className="flex items-center space-x-2">
+                <input
+                  type="checkbox"
+                  checked={formData.campos_visiveis.metros_quadrados}
+                  onChange={() => handleCampoVisibilidadeChange('metros_quadrados')}
+                  className="rounded border-gray-300 text-blue-600 focus:ring-blue-500"
+                />
+                <span className="text-sm font-medium text-gray-700">Área (m²)</span>
+              </label>
+              
+              <label className="flex items-center space-x-2">
+                <input
+                  type="checkbox"
+                  checked={formData.campos_visiveis.quartos}
+                  onChange={() => handleCampoVisibilidadeChange('quartos')}
+                  className="rounded border-gray-300 text-blue-600 focus:ring-blue-500"
+                />
+                <span className="text-sm font-medium text-gray-700">Quartos</span>
+              </label>
+              
+              <label className="flex items-center space-x-2">
+                <input
+                  type="checkbox"
+                  checked={formData.campos_visiveis.banheiros}
+                  onChange={() => handleCampoVisibilidadeChange('banheiros')}
+                  className="rounded border-gray-300 text-blue-600 focus:ring-blue-500"
+                />
+                <span className="text-sm font-medium text-gray-700">Banheiros</span>
+              </label>
+              
+              <label className="flex items-center space-x-2">
+                <input
+                  type="checkbox"
+                  checked={formData.campos_visiveis.garagem}
+                  onChange={() => handleCampoVisibilidadeChange('garagem')}
+                  className="rounded border-gray-300 text-blue-600 focus:ring-blue-500"
+                />
+                <span className="text-sm font-medium text-gray-700">Garagem</span>
+              </label>
+            </div>
+            
+            <p className="text-sm text-gray-600">
+              Marque os campos que deseja exibir na descrição do imóvel. Útil para terrenos, chácaras e fazendas que podem não ter alguns desses campos.
+            </p>
+          </div>
+
+          {/* Campos Customizados */}
+          <div className="bg-white p-6 rounded-xl shadow-md">
+            <h2 className="text-xl font-semibold text-gray-900 mb-6">Campos Customizados</h2>
+            
+            {/* Campos Existentes */}
+            {Object.entries(formData.campos_customizados).length > 0 && (
+              <div className="mb-6">
+                <h3 className="text-lg font-medium text-gray-900 mb-4">Campos Adicionados</h3>
+                <div className="space-y-3">
+                  {Object.entries(formData.campos_customizados).map(([nome, valor]) => (
+                    <div key={nome} className="flex items-center space-x-3 p-3 bg-gray-50 rounded-lg">
+                      <div className="flex-1">
+                        <span className="font-medium text-gray-900">{nome}:</span>
+                        <span className="ml-2 text-gray-700">{valor}</span>
+                      </div>
+                      <button
+                        type="button"
+                        onClick={() => removerCampoCustomizado(nome)}
+                        className="text-red-600 hover:text-red-800 transition-colors"
+                      >
+                        <X size={20} />
+                      </button>
+                    </div>
+                  ))}
+                </div>
+              </div>
+            )}
+            
+            {/* Adicionar Novo Campo */}
+            <div className="border-t pt-6">
+              <h3 className="text-lg font-medium text-gray-900 mb-4">Adicionar Novo Campo</h3>
+              <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+                <div>
+                  <label className="block text-sm font-medium text-gray-700 mb-2">
+                    Nome do Campo
+                  </label>
+                  <input
+                    type="text"
+                    value={novoCampo.nome}
+                    onChange={(e) => setNovoCampo(prev => ({ ...prev, nome: e.target.value }))}
+                    className="w-full p-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500"
+                    placeholder="Ex: Piscina, Churrasqueira, etc."
+                  />
+                </div>
+                
+                <div>
+                  <label className="block text-sm font-medium text-gray-700 mb-2">
+                    Valor
+                  </label>
+                  <input
+                    type="text"
+                    value={novoCampo.valor}
+                    onChange={(e) => setNovoCampo(prev => ({ ...prev, valor: e.target.value }))}
+                    className="w-full p-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500"
+                    placeholder="Ex: Sim, 2 unidades, etc."
+                  />
+                </div>
+                
+                <div className="flex items-end">
+                  <button
+                    type="button"
+                    onClick={adicionarCampoCustomizado}
+                    disabled={!novoCampo.nome || !novoCampo.valor}
+                    className="w-full flex items-center justify-center space-x-2 px-4 py-3 bg-green-600 text-white rounded-lg hover:bg-green-700 transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
+                  >
+                    <Plus size={20} />
+                    <span>Adicionar</span>
+                  </button>
+                </div>
+              </div>
+              
+              <p className="text-sm text-gray-600 mt-3">
+                Adicione campos personalizados como "Piscina: Sim", "Área de Lazer: Completa", etc.
+              </p>
+            </div>
+          </div>
+
+          {/* Localização */}
+          <div className="bg-white p-6 rounded-xl shadow-md">
+            <h2 className="text-xl font-semibold text-gray-900 mb-6">Localização</h2>
+            
+            <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
+              <div>
+                <label className="block text-sm font-medium text-gray-700 mb-2">
+                  Bairro *
+                </label>
+                <input
+                  type="text"
+                  name="bairro"
+                  required
+                  value={formData.bairro}
+                  onChange={handleChange}
+                  className="w-full p-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500"
+                  placeholder="Centro"
+                />
+              </div>
+
+              <div>
+                <label className="block text-sm font-medium text-gray-700 mb-2">
+                  Cidade *
+                </label>
+                <input
+                  type="text"
+                  name="cidade"
+                  required
+                  value={formData.cidade}
+                  onChange={handleChange}
+                  className="w-full p-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500"
+                  placeholder="São Paulo"
+                />
+              </div>
+
+              <div>
+                <label className="block text-sm font-medium text-gray-700 mb-2">
+                  Estado *
+                </label>
+                <input
+                  type="text"
+                  name="estado"
+                  required
+                  value={formData.estado}
+                  onChange={handleChange}
+                  className="w-full p-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500"
+                  placeholder="SP"
+                />
+              </div>
+
+              <div className="md:col-span-3">
+                <label className="block text-sm font-medium text-gray-700 mb-2">
+                  Link do Mapa (Google Maps Embed)
+                </label>
+                <input
+                  type="url"
+                  name="link_localizacao"
+                  value={formData.link_localizacao}
+                  onChange={handleChange}
+                  className="w-full p-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500"
+                  placeholder="https://www.google.com/maps/embed?pb=..."
+                />
+              </div>
+            </div>
+          </div>
+
+          {/* Mídia */}
+          <div className="bg-white p-6 rounded-xl shadow-md">
+            <h2 className="text-xl font-semibold text-gray-900 mb-6">Mídia</h2>
+            
+            <div className="space-y-6">
+              <div>
+                <label className="block text-sm font-medium text-gray-700 mb-2">
+                  Fotos do Imóvel *
+                </label>
+                <ImageUpload
+                  images={formData.fotos}
+                  coverImageId={formData.coverImageId}
+                  onImagesChange={handleImagesChange}
+                  onCoverChange={handleCoverChange}
+                  maxImages={15}
+                />
+              </div>
+
+              <div>
+                <label className="block text-sm font-medium text-gray-700 mb-2">
+                  Link do Vídeo (YouTube Embed)
+                </label>
+                <input
+                  type="url"
+                  name="link_video"
+                  value={formData.link_video}
+                  onChange={handleChange}
+                  className="w-full p-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500"
+                  placeholder="https://www.youtube.com/embed/..."
+                />
+              </div>
+            </div>
+          </div>
+
+          {/* Botões */}
+          <div className="flex justify-end space-x-4">
+            <button
+              type="button"
+              onClick={() => navigate('/admin')}
+              className="px-6 py-3 text-gray-700 bg-gray-200 rounded-lg hover:bg-gray-300 transition-colors"
+            >
+              Cancelar
+            </button>
+            <button
+              type="submit"
+              disabled={isLoading || formData.fotos.length === 0}
+              className="flex items-center space-x-2 px-6 py-3 bg-blue-600 text-white rounded-lg hover:bg-blue-700 transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
+            >
+              <Save size={20} />
+              <span>{isLoading ? 'Salvando...' : 'Salvar Imóvel'}</span>
+            </button>
+          </div>
+          
+          {formData.fotos.length === 0 && (
+            <p className="text-sm text-red-600 text-center">
+              * É obrigatório adicionar pelo menos uma foto do imóvel
+            </p>
+          )}
+        </form>
+      </div>
+    </div>
+  );
+}
