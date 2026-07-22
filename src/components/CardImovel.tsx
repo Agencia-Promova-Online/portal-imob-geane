@@ -2,6 +2,9 @@ import React from 'react';
 import { Link } from 'react-router-dom';
 import { Bed, Bath, Car, Square, MapPin } from 'lucide-react';
 import { Imovel } from '../data/mockData';
+import { createUniqueSlug } from '../utils/slugUtils';
+import { generateImageAltText, generateImageTitle } from '../utils/seoUtils';
+import { WatermarkedImage } from './WatermarkedImage';
 
 interface CardImovelProps {
   imovel: Imovel;
@@ -38,14 +41,12 @@ export function CardImovel({ imovel }: CardImovelProps) {
     >
       {/* Imagem */}
       <div className="relative overflow-hidden">
-        <img
+        <WatermarkedImage
           src={imovel.capa || imovel.fotos[0]?.url || 'https://images.pexels.com/photos/1643383/pexels-photo-1643383.jpeg?auto=compress&cs=tinysrgb&w=800'}
-          alt={imovel.titulo}
+          alt={imovel.fotos[0] ? generateImageAltText(imovel, imovel.fotos[0], 0, 'gallery') : `${capitalizeType(imovel.tipo)} ${imovel.titulo} em ${imovel.cidade}, ${imovel.estado}`}
+          title={imovel.fotos[0] ? generateImageTitle(imovel, imovel.fotos[0], 0) : `${capitalizeType(imovel.tipo)} ${imovel.titulo} - ${formatPrice(imovel.valor)}`}
           className="w-full h-48 object-cover transition-transform duration-300 hover:scale-110"
-          onError={(e) => {
-            const target = e.target as HTMLImageElement;
-            target.src = 'https://images.pexels.com/photos/1643383/pexels-photo-1643383.jpeg?auto=compress&cs=tinysrgb&w=800';
-          }}
+          loading="lazy"
         />
         <div className="absolute top-4 left-4">
           <span className="bg-blue-600 text-white px-3 py-1 rounded-full text-sm font-semibold">
@@ -80,7 +81,7 @@ export function CardImovel({ imovel }: CardImovelProps) {
           {imovel.campos_visiveis?.metros_quadrados && (
             <div className="flex items-center space-x-1">
               <Square size={16} />
-              <span>{imovel.metros_quadrados}m²</span>
+              <span>{imovel.metros_quadrados}{imovel.unidade_area || 'm²'}</span>
             </div>
           )}
           {imovel.campos_visiveis?.quartos && (
@@ -116,8 +117,8 @@ export function CardImovel({ imovel }: CardImovelProps) {
             {formatPrice(imovel.valor)}
           </div>
           <Link
-            to={`/imovel/${imovel.id}`}
-            className="bg-blue-600 text-white px-4 py-2 rounded-lg font-medium hover:bg-blue-700 transition-colors"
+            to={`/imovel/${createUniqueSlug(imovel.titulo, imovel.id)}`}
+            className="bg-blue-600 text-white px-4 py-2 rounded-lg text-sm hover:bg-blue-700 transition-colors"
           >
             Ver Detalhes
           </Link>

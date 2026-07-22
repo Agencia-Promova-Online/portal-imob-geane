@@ -28,6 +28,7 @@ export interface Database {
           titulo: string;
           descricao: string;
           metros_quadrados: number;
+          unidade_area: string;
           valor: number;
           quartos: number;
           banheiros: number;
@@ -49,6 +50,7 @@ export interface Database {
           titulo: string;
           descricao: string;
           metros_quadrados?: number;
+          unidade_area?: string;
           valor: number;
           quartos?: number;
           banheiros?: number;
@@ -67,6 +69,7 @@ export interface Database {
           titulo?: string;
           descricao?: string;
           metros_quadrados?: number;
+          unidade_area?: string;
           valor?: number;
           quartos?: number;
           banheiros?: number;
@@ -178,6 +181,34 @@ export interface Database {
           role?: string;
           status?: string;
           last_login?: string | null;
+          updated_at?: string;
+        };
+      };
+      social_proofs: {
+        Row: {
+          id: string;
+          media_type: string;
+          url: string;
+          filename: string;
+          description: string | null;
+          order_index: number;
+          created_at: string;
+          updated_at: string;
+        };
+        Insert: {
+          id?: string;
+          media_type: string;
+          url: string;
+          filename: string;
+          description?: string | null;
+          order_index?: number;
+        };
+        Update: {
+          media_type?: string;
+          url?: string;
+          filename?: string;
+          description?: string | null;
+          order_index?: number;
           updated_at?: string;
         };
       };

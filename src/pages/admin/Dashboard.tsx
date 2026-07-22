@@ -5,6 +5,8 @@ import { useTheme } from '../../contexts/ThemeContext';
 import { useImoveis } from '../../hooks/useImoveis';
 import { useFilter } from '../../hooks/useFilter';
 import { usePagination } from '../../hooks/usePagination';
+import { createUniqueSlug } from '../../utils/slugUtils';
+import { SitemapGenerator } from '../../components/SitemapGenerator';
 
 export function Dashboard() {
   const { theme } = useTheme();
@@ -234,7 +236,7 @@ export function Dashboard() {
                             Código: #{imovel.id}
                           </div>
                           <div className="text-sm text-gray-500">
-                            {imovel.metros_quadrados}m² • {imovel.quartos}q • {imovel.banheiros}b
+                            {imovel.metros_quadrados}{imovel.unidade_area || 'm²'} • {imovel.quartos}q • {imovel.banheiros}b
                           </div>
                         </div>
                       </div>
@@ -253,7 +255,7 @@ export function Dashboard() {
                     <td className="px-6 py-4 whitespace-nowrap text-sm font-medium">
                       <div className="flex space-x-2">
                         <Link
-                          to={`/imovel/${imovel.id}`}
+                          to={`/imovel/${createUniqueSlug(imovel.titulo, imovel.id)}`}
                           className="text-blue-600 hover:text-blue-900 p-1 rounded"
                           title="Visualizar"
                         >
@@ -308,6 +310,11 @@ export function Dashboard() {
               </div>
             </div>
           )}
+        </div>
+
+        {/* Gerador de Sitemap */}
+        <div className="mt-8">
+          <SitemapGenerator />
         </div>
 
         {/* Modal de Confirmação de Exclusão */}

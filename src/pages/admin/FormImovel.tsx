@@ -6,6 +6,7 @@ import { useImoveis } from '../../hooks/useImoveis';
 import { Imovel } from '../../data/mockData';
 import { ImageUpload } from '../../components/admin/ImageUpload';
 import { ImageFile } from '../../utils/imageUtils';
+import { extractYouTubeUrl, extractGoogleMapsUrl, isEmbedCode } from '../../utils/embedUtils';
 
 export function FormImovel() {
   const { theme } = useTheme();
@@ -14,13 +15,16 @@ export function FormImovel() {
   const { addImovel, updateImovel, getImovelById, imoveis, isLoading: imoveisLoading, isInitialized } = useImoveis();
   const isEditing = Boolean(id);
 
+  const reportDebug = (_hypothesisId: string, _msg: string, _data: Record<string, unknown> = {}) => {};
+
   const [formData, setFormData] = useState({
     titulo: '',
     descricao: '',
     metros_quadrados: 0,
+    unidade_area: 'm²' as 'm²' | 'ha',
     valor: 0,
-    quartos: 1,
-    banheiros: 1,
+    quartos: 0,
+    banheiros: 0,
     garagem: 0,
     tipo: 'apartamento' as Imovel['tipo'],
     bairro: '',
@@ -56,43 +60,55 @@ export function FormImovel() {
 
   // Carregar dados do imóvel para edição
   useEffect(() => {
-    if (isEditing && id && isInitialized && !imoveisLoading) {
-      console.log('FormImovel - Carregando imóvel para edição, ID:', id);
-      console.log('FormImovel - Total de imóveis disponíveis:', imoveis.length);
-      console.log('FormImovel - IDs dos imóveis:', imoveis.map(i => ({ id: i.id, titulo: i.titulo })));
-      const imovel = getImovelById(id);
-      console.log('FormImovel - Imóvel encontrado para edição:', imovel);
-      if (imovel) {
-        setFormData({
-          titulo: imovel.titulo,
-          descricao: imovel.descricao,
-          metros_quadrados: imovel.metros_quadrados,
-          valor: imovel.valor,
-          quartos: imovel.quartos,
-          banheiros: imovel.banheiros,
-          garagem: imovel.garagem,
-          tipo: imovel.tipo,
-          bairro: imovel.bairro,
-          cidade: imovel.cidade,
-          estado: imovel.estado,
-          fotos: imovel.fotos,
-          capa: imovel.capa,
-          coverImageId: imovel.coverImageId,
-          link_localizacao: imovel.link_localizacao,
-          link_video: imovel.link_video,
-          campos_visiveis: imovel.campos_visiveis || {
-            quartos: true,
-            banheiros: true,
-            garagem: true,
-            metros_quadrados: true
-          },
-          campos_customizados: imovel.campos_customizados || {}
-        });
-      } else {
-        console.log('FormImovel - Imóvel não encontrado, redirecionando');
-        navigate('/admin');
+    const loadImovelForEdit = async () => {
+      if (isEditing && id && isInitialized && !imoveisLoading) {
+        console.log('FormImovel - Carregando imóvel para edição, ID:', id);
+        console.log('FormImovel - Total de imóveis disponíveis:', imoveis.length);
+        console.log('FormImovel - IDs dos imóveis:', imoveis.map(i => ({ id: i.id, titulo: i.titulo })));
+        
+        try {
+          const imovel = await getImovelById(id);
+          console.log('FormImovel - Imóvel encontrado para edição:', imovel);
+          
+          if (imovel) {
+            setFormData({
+              titulo: imovel.titulo,
+              descricao: imovel.descricao,
+              metros_quadrados: imovel.metros_quadrados,
+              unidade_area: imovel.unidade_area || 'm²',
+              valor: imovel.valor,
+              quartos: imovel.quartos,
+              banheiros: imovel.banheiros,
+              garagem: imovel.garagem,
+              tipo: imovel.tipo,
+              bairro: imovel.bairro,
+              cidade: imovel.cidade,
+              estado: imovel.estado,
+              fotos: imovel.fotos,
+              capa: imovel.capa,
+              coverImageId: imovel.coverImageId,
+              link_localizacao: imovel.link_localizacao,
+              link_video: imovel.link_video,
+              campos_visiveis: imovel.campos_visiveis || {
+                quartos: true,
+                banheiros: true,
+                garagem: true,
+                metros_quadrados: true
+              },
+              campos_customizados: imovel.campos_customizados || {}
+            });
+          } else {
+            console.log('FormImovel - Imóvel não encontrado, redirecionando');
+            navigate('/admin');
+          }
+        } catch (error) {
+          console.error('FormImovel - Erro ao carregar imóvel:', error);
+          navigate('/admin');
+        }
       }
-    }
+    };
+    
+    loadImovelForEdit();
   }, [id, isEditing, getImovelById, navigate, imoveisLoading, isInitialized, imoveis]);
 
   // Mostrar loading enquanto carrega dados para edição
@@ -111,9 +127,14 @@ export function FormImovel() {
 
   const handleChange = (e: React.ChangeEvent<HTMLInputElement | HTMLTextAreaElement | HTMLSelectElement>) => {
     const { name, value, type } = e.target;
+    const normalizedValue =
+      name === 'estado'
+        ? value.replace(/[^a-zA-Z]/g, '').toUpperCase().slice(0, 2)
+        : value;
+
     setFormData(prev => ({
       ...prev,
-      [name]: type === 'number' ? Number(value) : value
+      [name]: type === 'number' ? Number(value) : normalizedValue
     }));
   };
 
@@ -167,9 +188,38 @@ export function FormImovel() {
     });
   };
 
+  // Função para processar embed de vídeo
+  const handleVideoEmbedChange = (e: React.ChangeEvent<HTMLTextAreaElement>) => {
+    const value = e.target.value;
+    const extractedUrl = isEmbedCode(value) ? extractYouTubeUrl(value) : extractYouTubeUrl(value);
+
+    setFormData(prev => ({
+      ...prev,
+      link_video: extractedUrl || value
+    }));
+  };
+
+  // Função para processar embed de mapa
+  const handleMapEmbedChange = (e: React.ChangeEvent<HTMLTextAreaElement>) => {
+    const value = e.target.value;
+    const extractedUrl = isEmbedCode(value) ? extractGoogleMapsUrl(value) : extractGoogleMapsUrl(value);
+
+    setFormData(prev => ({
+      ...prev,
+      link_localizacao: extractedUrl || value
+    }));
+  };
+
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     setIsLoading(true);
+
+    reportDebug('D', 'form-imovel:submit:start', {
+      isEditing,
+      id: id || null,
+      fotosCount: formData.fotos.length,
+      coverImageId: formData.coverImageId || null
+    });
     
     console.log('FormImovel - Iniciando submit:', { isEditing, id });
     console.log('FormImovel - Dados do formulário:', formData);
@@ -178,12 +228,27 @@ export function FormImovel() {
       // Validação básica
       if (!formData.titulo || !formData.descricao || !formData.cidade || !formData.bairro) {
         alert('Por favor, preencha todos os campos obrigatórios.');
+        reportDebug('D', 'form-imovel:submit:validation_failed', {
+          missing: {
+            titulo: !formData.titulo,
+            descricao: !formData.descricao,
+            cidade: !formData.cidade,
+            bairro: !formData.bairro
+          }
+        });
         setIsLoading(false);
         return;
       }
 
       if (formData.fotos.length === 0) {
         alert('É obrigatório adicionar pelo menos uma foto do imóvel.');
+        reportDebug('D', 'form-imovel:submit:no_photos');
+        setIsLoading(false);
+        return;
+      }
+
+      if (!formData.estado || formData.estado.length !== 2) {
+        alert('O campo Estado deve conter a sigla UF com 2 letras, por exemplo: GO, SP, MG.');
         setIsLoading(false);
         return;
       }
@@ -204,11 +269,24 @@ export function FormImovel() {
 
       if (isEditing && id) {
         console.log('FormImovel - Atualizando imóvel existente');
+        reportDebug('D', 'form-imovel:update:start', {
+          id,
+          fotosCount: imovelData.fotos.length
+        });
         await updateImovel(id, imovelData);
+        reportDebug('D', 'form-imovel:update:done', {
+          id
+        });
         console.log('Imóvel atualizado com sucesso');
       } else {
         console.log('FormImovel - Criando novo imóvel');
+        reportDebug('D', 'form-imovel:create:start', {
+          fotosCount: imovelData.fotos.length
+        });
         const novoImovel = await addImovel(imovelData);
+        reportDebug('D', 'form-imovel:create:done', {
+          id: novoImovel?.id || null
+        });
         console.log('Novo imóvel criado:', novoImovel);
       }
 
@@ -216,12 +294,17 @@ export function FormImovel() {
       await new Promise(resolve => setTimeout(resolve, 500));
 
       console.log('FormImovel - Navegando para /admin');
+      reportDebug('D', 'form-imovel:navigate:admin');
       navigate('/admin');
     } catch (error) {
       console.error('Erro ao salvar imóvel:', error);
+      reportDebug('D', 'form-imovel:submit:error', {
+        error: error instanceof Error ? error.message : 'unknown'
+      });
       alert('Erro ao salvar imóvel: ' + (error as Error).message);
     } finally {
       setIsLoading(false);
+      reportDebug('D', 'form-imovel:submit:finally');
     }
   };
 
@@ -281,26 +364,22 @@ export function FormImovel() {
                   }}
                   placeholder="Descreva as características e diferenciais do imóvel..."
                   onPaste={(e) => {
-                    // Permitir colagem de texto formatado com emojis
                     const clipboardData = e.clipboardData;
                     const textData = clipboardData.getData('text/plain');
                     
                     if (textData) {
-                      // Preservar emojis e formatação básica
-                      setTimeout(() => {
-                        const target = e.target as HTMLTextAreaElement;
-                        const start = target.selectionStart;
-                        const end = target.selectionEnd;
-                        const currentValue = target.value;
-                        
-                        const newValue = currentValue.substring(0, start) + textData + currentValue.substring(end);
-                        setFormData(prev => ({ ...prev, descricao: newValue }));
-                        
-                        // Restaurar posição do cursor
-                        setTimeout(() => {
-                          target.selectionStart = target.selectionEnd = start + textData.length;
-                        }, 0);
-                      }, 0);
+                      e.preventDefault();
+                      const target = e.currentTarget;
+                      const start = target.selectionStart;
+                      const end = target.selectionEnd;
+                      const currentValue = target.value;
+
+                      const newValue = currentValue.substring(0, start) + textData + currentValue.substring(end);
+                      setFormData(prev => ({ ...prev, descricao: newValue }));
+
+                      requestAnimationFrame(() => {
+                        target.selectionStart = target.selectionEnd = start + textData.length;
+                      });
                     }
                   }}
                 />
@@ -349,47 +428,72 @@ export function FormImovel() {
 
               <div>
                 <label className="block text-sm font-medium text-gray-700 mb-2">
-                  Área (m²) *
+                  Área *
                 </label>
-                <input
-                  type="number"
-                  name="metros_quadrados"
-                  required
-                  min="1"
-                  value={formData.metros_quadrados}
-                  onChange={handleChange}
-                  className="w-full p-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500"
-                  placeholder="85"
-                />
+                <div className="flex gap-2">
+                  <input
+                    type="text"
+                    name="metros_quadrados"
+                    required
+                    value={formData.metros_quadrados}
+                    onChange={(e) => {
+                      const value = e.target.value;
+                      // Permitir apenas números, vírgula e ponto
+                      const regex = /^[0-9]*[,.]?[0-9]*$/;
+                      if (regex.test(value) || value === '') {
+                        handleChange(e);
+                      }
+                    }}
+                    onBlur={(e) => {
+                      // Converter vírgula para ponto ao perder o foco
+                      const value = e.target.value.replace(',', '.');
+                      if (value && !isNaN(parseFloat(value))) {
+                        e.target.value = value;
+                        handleChange(e);
+                      }
+                    }}
+                    className="flex-1 p-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500"
+                    placeholder="85,5 ou 85.5"
+                  />
+                  <select
+                    name="unidade_area"
+                    value={formData.unidade_area}
+                    onChange={handleChange}
+                    className="w-20 p-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500"
+                  >
+                    <option value="m²">m²</option>
+                    <option value="ha">ha</option>
+                  </select>
+                </div>
               </div>
 
               <div>
                 <label className="block text-sm font-medium text-gray-700 mb-2">
-                  Quartos *
+                  Quartos
                 </label>
                 <input
                   type="number"
                   name="quartos"
-                  required
-                  min="1"
+                  min="0"
                   value={formData.quartos}
                   onChange={handleChange}
                   className="w-full p-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500"
+                  placeholder="0"
                 />
               </div>
 
               <div>
                 <label className="block text-sm font-medium text-gray-700 mb-2">
-                  Banheiros *
+                  Banheiros
                 </label>
                 <input
                   type="number"
                   name="banheiros"
-                  required
-                  min="1"
+                  min="0"
                   value={formData.banheiros}
                   onChange={handleChange}
                   className="w-full p-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500"
+                  placeholder="0"
                 />
               </div>
 
@@ -404,6 +508,7 @@ export function FormImovel() {
                   value={formData.garagem}
                   onChange={handleChange}
                   className="w-full p-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500"
+                  placeholder="0"
                 />
               </div>
             </div>
@@ -421,7 +526,7 @@ export function FormImovel() {
                   onChange={() => handleCampoVisibilidadeChange('metros_quadrados')}
                   className="rounded border-gray-300 text-blue-600 focus:ring-blue-500"
                 />
-                <span className="text-sm font-medium text-gray-700">Área (m²)</span>
+                <span className="text-sm font-medium text-gray-700">Área</span>
               </label>
               
               <label className="flex items-center space-x-2">
@@ -582,23 +687,30 @@ export function FormImovel() {
                   required
                   value={formData.estado}
                   onChange={handleChange}
+                  maxLength={2}
                   className="w-full p-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500"
                   placeholder="SP"
                 />
+                <p className="text-sm text-gray-500 mt-1">
+                  Informe a UF com 2 letras, por exemplo: GO, SP, MG.
+                </p>
               </div>
 
               <div className="md:col-span-3">
                 <label className="block text-sm font-medium text-gray-700 mb-2">
                   Link do Mapa (Google Maps Embed)
                 </label>
-                <input
-                  type="url"
+                <textarea
                   name="link_localizacao"
                   value={formData.link_localizacao}
-                  onChange={handleChange}
+                  onChange={handleMapEmbedChange}
+                  rows={3}
                   className="w-full p-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500"
-                  placeholder="https://www.google.com/maps/embed?pb=..."
+                  placeholder="Cole o iframe do Google Maps ou a URL de embed (google.com/maps/embed...)"
                 />
+                <p className="mt-2 text-sm text-gray-500">
+                  Use o link de incorporação do Google Maps. Links comuns de compartilhamento do Maps não aparecem no iframe.
+                </p>
               </div>
             </div>
           </div>
@@ -625,14 +737,17 @@ export function FormImovel() {
                 <label className="block text-sm font-medium text-gray-700 mb-2">
                   Link do Vídeo (YouTube Embed)
                 </label>
-                <input
-                  type="url"
+                <textarea
                   name="link_video"
                   value={formData.link_video}
-                  onChange={handleChange}
+                  onChange={handleVideoEmbedChange}
+                  rows={3}
                   className="w-full p-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500"
-                  placeholder="https://www.youtube.com/embed/..."
+                  placeholder="Cole o iframe do YouTube, um link youtu.be, watch?v=... ou /embed/..."
                 />
+                <p className="mt-2 text-sm text-gray-500">
+                  Aceita `youtu.be`, `youtube.com/watch?v=...`, `youtube.com/shorts/...` e iframe do YouTube. O sistema converte para embed automaticamente.
+                </p>
               </div>
             </div>
           </div>

@@ -38,8 +38,12 @@ export function BlogCTA({ postTitle, postId }: BlogCTAProps) {
         origem: 'Blog',
         artigo: postTitle,
         artigoId: postId,
+        paginaUrl: window.location.href,
         timestamp: new Date().toISOString()
       };
+      
+      // Log para debug - mostra os dados que serão enviados
+      console.log('Enviando dados do formulário do blog:', webhookData);
 
       const response = await fetch(theme.webhookUrl, {
         method: 'POST',

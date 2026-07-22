@@ -1,6 +1,6 @@
 import React, { useState } from 'react';
-import { Navigate } from 'react-router-dom';
-import { Building2, Eye, EyeOff, AlertCircle } from 'lucide-react';
+import { Navigate, Link } from 'react-router-dom';
+import { Building2, Eye, EyeOff, AlertCircle, ArrowLeft } from 'lucide-react';
 import { useAuth } from '../../contexts/AuthContext';
 import { useTheme } from '../../contexts/ThemeContext';
 
@@ -11,6 +11,8 @@ export function Login() {
   const [error, setError] = useState('');
   const { login, isAuthenticated, isLoading } = useAuth();
   const { theme } = useTheme();
+
+  const reportDebug = (_hypothesisId: string, _msg: string, _data: Record<string, unknown> = {}) => {};
 
   // Atualizar título da página
   React.useEffect(() => {
@@ -23,48 +25,122 @@ export function Login() {
   }, [theme.siteName]);
 
   if (isAuthenticated) {
+    // #region debug-point D:login-redirect
+    reportDebug('D', 'login-page:isAuthenticated_redirect', {
+      pathname: window.location.pathname
+    });
+    // #endregion
     return <Navigate to="/admin" replace />;
   }
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     setError('');
+    // #region debug-point C:login-submit
+    reportDebug('C', 'login-page:submit', {
+      email: email.toLowerCase()
+    });
+    // #endregion
 
     console.log('Tentando fazer login com:', { email, password: '***' });
 
     try {
       const success = await login(email, password);
       if (!success) {
+        // #region debug-point C:login-failed
+        reportDebug('C', 'login-page:login_returned_false', {
+          email: email.toLowerCase()
+        });
+        // #endregion
         setError('Email ou senha incorretos. Verifique suas credenciais.');
       } else {
+        // #region debug-point D:login-success
+        reportDebug('D', 'login-page:login_returned_true', {
+          email: email.toLowerCase()
+        });
+        // #endregion
         console.log('Login realizado com sucesso!');
       }
     } catch (error) {
+      // #region debug-point C:login-exception
+      reportDebug('C', 'login-page:exception', {
+        email: email.toLowerCase(),
+        error: error instanceof Error ? error.message : 'unknown'
+      });
+      // #endregion
       console.error('Erro durante o login:', error);
       setError('Erro interno. Tente novamente.');
     }
   };
 
   return (
-    <div className="min-h-screen bg-gray-50 flex items-center justify-center py-12 px-4 sm:px-6 lg:px-8">
-      <div className="max-w-md w-full space-y-8">
-        <div className="text-center">
-          <div className="flex justify-center">
-            {theme.logo ? (
-              <img src={theme.logo} alt={theme.siteName} className="h-12 w-12 object-contain" />
-            ) : (
-              <Building2 className="h-12 w-12" style={{ color: theme.primaryColor }} />
-            )}
+    <div className="min-h-screen flex">
+      {/* Imagem lateral - apenas desktop */}
+      <div className="hidden lg:flex lg:w-1/2 relative">
+        <div 
+          className="w-full h-screen bg-cover bg-center bg-no-repeat"
+          style={{
+            backgroundImage: 'url("https://images.pexels.com/photos/33659656/pexels-photo-33659656.jpeg")'
+          }}
+        >
+          <div className="absolute inset-0 bg-black bg-opacity-40 flex items-center justify-center">
+            <div className="text-center text-white px-8">
+              <div className="flex justify-center mb-6">
+                {theme.logo ? (
+                  <img src={theme.logo} alt={theme.siteName} className="h-16 object-contain" />
+                ) : (
+                  <Building2 className="h-16 w-16" style={{ color: theme.primaryColor }} />
+                )}
+              </div>
+              {/* <h1 className="text-4xl font-bold mb-4">{theme.siteName}</h1>
+              <p className="text-xl opacity-90">Sistema de Gestão Imobiliária</p> */}
+            </div>
           </div>
-          <h2 className="mt-6 text-3xl font-bold text-gray-900">
-            Painel Administrativo
-          </h2>
-          <p className="mt-2 text-sm text-gray-600">
-            Faça login para acessar o sistema
-          </p>
+        </div>
+      </div>
+
+      {/* Formulário de login */}
+      <div className="w-full lg:w-1/2 flex items-center justify-center bg-gray-50 py-12 px-4 sm:px-6 lg:px-8 relative">
+        {/* Botão de voltar - canto superior esquerdo */}
+        <div className="absolute top-6 left-6">
+          <Link 
+            to="/" 
+            className="inline-flex items-center px-3 py-2 text-sm font-medium text-gray-600 hover:text-gray-900 transition-colors duration-200 bg-white rounded-lg shadow-sm hover:shadow-md"
+          >
+            <ArrowLeft className="w-4 h-4 mr-2" />
+            Voltar para Home
+          </Link>
         </div>
 
-        <form className="mt-8 space-y-6" onSubmit={handleSubmit}>
+        <div className="max-w-md w-full space-y-8">
+          {/* Logo e título - apenas mobile */}
+          <div className="text-center lg:hidden">
+            <div className="flex justify-center">
+              {theme.logo ? (
+                <img src={theme.logo} alt={theme.siteName} className="h-12 w-12 object-contain" />
+              ) : (
+                <Building2 className="h-12 w-12" style={{ color: theme.primaryColor }} />
+              )}
+            </div>
+            <h2 className="mt-6 text-3xl font-bold text-gray-900">
+              Painel Administrativo
+            </h2>
+            <p className="mt-2 text-sm text-gray-600">
+              Faça login para acessar o sistema
+            </p>
+          </div>
+
+          {/* Título para desktop */}
+          <div className="hidden lg:block text-center">
+            <h2 className="text-3xl font-bold text-gray-900">
+              Painel Administrativo
+            </h2>
+            <p className="mt-2 text-sm text-gray-600">
+              Faça login para acessar o sistema
+            </p>
+          </div>
+
+          <form className="mt-8 space-y-6" onSubmit={handleSubmit}>
           <div className="space-y-4">
             <div>
               <label htmlFor="email" className="block text-sm font-medium text-gray-700">
@@ -118,19 +194,19 @@ export function Login() {
               <span>{error}</span>
             </div>
           )}
-
+{/* 
           <div className="bg-blue-50 p-4 rounded-md mb-4">
             <p className="text-sm text-blue-800">
               <strong>Credenciais de teste:</strong><br />
               Email: admin@imovelpro.com<br />
               Senha: admin123
             </p>
-          </div>
+          </div> */}
 
           <div className="bg-yellow-50 border border-yellow-200 p-4 rounded-md">
             <p className="text-sm text-yellow-800">
               <strong>Esqueceu sua senha?</strong><br />
-              Entre em contato com o suporte técnico para recuperar o acesso à sua conta.
+
             </p>
             <div className="mt-2 text-xs text-yellow-700">
               📧 agencia.promovaonline@gmail.com<br />
@@ -145,7 +221,8 @@ export function Login() {
           >
             {isLoading ? 'Entrando...' : 'Entrar'}
           </button>
-        </form>
+          </form>
+        </div>
       </div>
     </div>
   );

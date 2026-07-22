@@ -10,21 +10,22 @@ export function Header() {
   const [isMenuOpen, setIsMenuOpen] = useState(false);
 
   const isActive = (path: string) => {
-    return location.pathname === path ? 'text-blue-600' : 'text-gray-700 hover:text-blue-600';
+    return location.pathname === path ? 'text-white font-semibold' : 'text-white/80 hover:text-white';
   };
 
   return (
-    <header className="fixed top-0 w-full bg-white shadow-md z-50 transition-all duration-300">
-      <div className="container mx-auto px-4 sm:px-6 lg:px-8">
+    <header className="fixed top-0 w-full z-50 transition-all duration-300 px-1">
+      <div className="shadow-2xl backdrop-blur-md" style={{ backgroundColor: `${theme.secondaryColor}` }}>
+        <div className="container mx-auto px-4 sm:px-6 lg:px-8">
         <div className="flex justify-between items-center h-16">
           {/* Logo */}
           <Link to="/" className="flex items-center space-x-2">
-            {theme.logo ? (
-              <img src={theme.logo} alt={theme.siteName} className="h-8 w-8 object-contain" />
+            {theme.logoHorizontal ? (
+              <img src={theme.logoHorizontal} alt={theme.siteName} className="h-8 object-contain" />
             ) : (
               <Building2 className="h-8 w-8" style={{ color: theme.primaryColor }} />
             )}
-            <span className="text-xl font-bold text-gray-900">{theme.siteName}</span>
+            {/* <span className="text-xl font-bold text-gray-900">{theme.siteName}</span> */}
           </Link>
 
           {/* Desktop Navigation */}
@@ -55,17 +56,17 @@ export function Header() {
           {/* Mobile Menu Button */}
           <button
             onClick={() => setIsMenuOpen(!isMenuOpen)}
-            className="md:hidden p-2"
+            className="md:hidden p-2 text-white"
             aria-label="Toggle menu"
           >
             {isMenuOpen ? <X size={24} /> : <Menu size={24} />}
           </button>
         </div>
 
-        {/* Mobile Navigation */}
-        {isMenuOpen && (
-          <div className="md:hidden py-4 border-t border-gray-200">
-            <nav className="flex flex-col space-y-4">
+          {/* Mobile Navigation */}
+          {isMenuOpen && (
+            <div className="md:hidden py-4 border-t border-white/20">
+              <nav className="flex flex-col space-y-4">
               <Link 
                 to="/" 
                 className={`flex items-center space-x-2 font-medium transition-colors ${isActive('/')}`}
@@ -90,9 +91,10 @@ export function Header() {
                 <BookOpen size={18} />
                 <span>Blog</span>
               </Link>
-            </nav>
-          </div>
-        )}
+              </nav>
+            </div>
+          )}
+        </div>
       </div>
     </header>
   );

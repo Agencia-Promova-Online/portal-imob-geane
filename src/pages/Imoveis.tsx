@@ -9,7 +9,7 @@ import { useImoveis } from '../hooks/useImoveis';
 
 export function Imoveis() {
   const { theme } = useTheme();
-  const { imoveis } = useImoveis();
+  const { imoveis, isLoading } = useImoveis();
   const { filters, filteredImoveis, updateFilter, clearFilters } = useFilter(imoveis);
   
   const {
@@ -33,7 +33,7 @@ export function Imoveis() {
 
   return (
     <div className="min-h-screen pt-20">
-      <div className="container mx-auto px-4 sm:px-6 lg:px-8 py-8">
+      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-20 xl:px-32 py-8">
         {/* Header */}
         <div className="text-center mb-8" data-aos="fade-up" data-aos-duration="600">
           <h1 className="text-3xl md:text-4xl font-bold text-gray-900 mb-4">
@@ -53,7 +53,41 @@ export function Imoveis() {
         />
 
         {/* Resultados */}
-        {filteredImoveis.length === 0 ? (
+        {isLoading ? (
+          <div className="animate-in fade-in duration-500">
+            {/* Grid de Skeleton Cards */}
+            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-8">
+              {[...Array(6)].map((_, i) => (
+                <div key={i} className="bg-white rounded-xl shadow-md overflow-hidden">
+                  {/* Skeleton da imagem */}
+                  <div className="h-64 bg-gray-200 animate-pulse"></div>
+                  
+                  {/* Skeleton do conteúdo */}
+                  <div className="p-6 space-y-4">
+                    {/* Skeleton do título */}
+                    <div className="h-6 bg-gray-200 rounded w-3/4 animate-pulse"></div>
+                    
+                    {/* Skeleton da localização */}
+                    <div className="h-4 bg-gray-200 rounded w-1/2 animate-pulse"></div>
+                    
+                    {/* Skeleton das características */}
+                    <div className="flex space-x-4">
+                      <div className="h-4 bg-gray-200 rounded w-16 animate-pulse"></div>
+                      <div className="h-4 bg-gray-200 rounded w-16 animate-pulse"></div>
+                      <div className="h-4 bg-gray-200 rounded w-16 animate-pulse"></div>
+                    </div>
+                    
+                    {/* Skeleton do preço */}
+                    <div className="h-8 bg-gray-200 rounded w-1/3 animate-pulse"></div>
+                    
+                    {/* Skeleton do botão */}
+                    <div className="h-10 bg-blue-200 rounded animate-pulse"></div>
+                  </div>
+                </div>
+              ))}
+            </div>
+          </div>
+        ) : filteredImoveis.length === 0 ? (
           <div className="text-center py-16" data-aos="fade-up" data-aos-duration="600">
             <div className="max-w-md mx-auto">
               <div className="w-24 h-24 bg-gray-100 rounded-full flex items-center justify-center mx-auto mb-4">

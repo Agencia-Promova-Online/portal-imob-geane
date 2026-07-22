@@ -1,6 +1,6 @@
 import React, { useState } from 'react';
 import { Link, useLocation } from 'react-router-dom';
-import { Building2, LogOut, Settings, Plus, List, Home, BookOpen, Menu, X } from 'lucide-react';
+import { Building2, LogOut, Settings, Plus, List, Home, BookOpen, Menu, X, Sparkles } from 'lucide-react';
 import { useAuth } from '../../contexts/AuthContext';
 import { useTheme } from '../../contexts/ThemeContext';
 
@@ -19,6 +19,7 @@ export function AdminHeader() {
     { path: '/admin', icon: List, label: 'Imóveis' },
     { path: '/admin/imovel/novo', icon: Plus, label: 'Novo' },
     { path: '/admin/blog', icon: BookOpen, label: 'Blog' },
+    { path: '/admin/provas-sociais', icon: Sparkles, label: 'Provas' },
     { path: '/admin/configuracoes', icon: Settings, label: 'Config' },
   ];
 
@@ -35,13 +36,11 @@ export function AdminHeader() {
             {/* Logo */}
             <div className="flex items-center space-x-4">
               <Link to="/admin" className="flex items-center space-x-2">
-                {theme.logo ? (
-                  <img src={theme.logo} alt={theme.siteName} className="h-8 w-8 object-contain" />
+                {theme.logoHorizontal ? (
+                  <img src={theme.logoHorizontal} alt={theme.siteName} className="h-8 object-contain" />
                 ) : (
                   <Building2 className="h-8 w-8" style={{ color: theme.primaryColor }} />
                 )}
-                <span className="text-xl font-bold hidden sm:block">{theme.siteName} - Admin</span>
-                <span className="text-lg font-bold sm:hidden">Admin</span>
               </Link>
             </div>
 
@@ -145,13 +144,7 @@ export function AdminHeader() {
       </div>
       */}
 
-      {/* Mobile Menu Overlay */}
-      {isMobileMenuOpen && (
-        <div 
-          className="md:hidden fixed inset-0 bg-black bg-opacity-50 z-30"
-          onClick={() => setIsMobileMenuOpen(false)}
-        />
-      )}
+
     </>
   );
 }

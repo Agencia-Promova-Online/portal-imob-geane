@@ -1,18 +1,40 @@
 import React, { createContext, useContext, useState, useEffect, ReactNode } from 'react';
 
-interface ThemeConfig {
+export interface ContactCustomFieldConfig {
+  id: string;
+  nome: string;
+  tipo: 'text' | 'number' | 'date' | 'textarea' | 'currency_brl';
+  obrigatorio: boolean;
+}
+
+export interface HeroBannerConfig {
+  id: string;
+  desktopUrl: string;
+  mobileUrl: string;
+}
+
+export interface ThemeConfig {
   primaryColor: string;
   secondaryColor: string;
-  logo: string;
+  logo: string; // Mantido para compatibilidade
+  logoHorizontal: string;
+  logoQuadrada: string;
   favicon: string;
   siteName: string;
   webhookUrl: string;
+  googleTagManagerId: string;
   contactInfo: {
     email: string;
     phone: string;
     cnpj: string;
     address: string;
+    razaoSocial: string;
+    creci: string;
+    facebook: string;
+    instagram: string;
   };
+  contactFormFields: ContactCustomFieldConfig[];
+  heroBanners: HeroBannerConfig[];
 }
 
 interface ThemeContextType {
@@ -25,16 +47,34 @@ interface ThemeContextType {
 const defaultTheme: ThemeConfig = {
   primaryColor: '#3B82F6', // blue-600
   secondaryColor: '#10B981', // green-600
-  logo: '',
+  logo: '', // Mantido para compatibilidade
+  logoHorizontal: '',
+  logoQuadrada: '',
   favicon: '',
   siteName: 'ImóvelPro',
   webhookUrl: 'https://meu-n8n.com/webhook/imovel',
+  googleTagManagerId: '',
   contactInfo: {
     email: 'contato@imovelpro.com',
     phone: '(11) 99999-9999',
     cnpj: '12.345.678/0001-90',
-    address: 'São Paulo, SP - Brasil'
-  }
+    address: 'São Paulo, SP - Brasil',
+    razaoSocial: 'ImóvelPro Ltda',
+    creci: '',
+    facebook: '',
+    instagram: ''
+  },
+  contactFormFields: [],
+  heroBanners: []
+};
+
+const GTM_SCRIPT_ID = 'gtm-script';
+const GTM_NOSCRIPT_ID = 'gtm-noscript';
+const GTM_IFRAME_ID = 'gtm-noscript-iframe';
+
+const extractGtmContainerId = (value: string) => {
+  const match = value.match(/GTM-[A-Z0-9]+/i);
+  return match ? match[0].toUpperCase() : '';
 };
 
 const ThemeContext = createContext<ThemeContextType | undefined>(undefined);
@@ -84,9 +124,14 @@ export function ThemeProvider({ children }: ThemeProviderProps) {
           'primary_color': 'primaryColor',
           'secondary_color': 'secondaryColor',
           'logo_url': 'logo',
+          'logo_horizontal_url': 'logoHorizontal',
+          'logo_quadrada_url': 'logoQuadrada',
           'favicon_url': 'favicon',
           'webhook_url': 'webhookUrl',
-          'contact_info': 'contactInfo'
+          'google_tag_manager_id': 'googleTagManagerId',
+          'contact_info': 'contactInfo',
+          'contact_form_fields': 'contactFormFields',
+          'hero_banners': 'heroBanners'
         };
 
         const configuracoes = { ...defaultTheme };
@@ -109,7 +154,15 @@ export function ThemeProvider({ children }: ThemeProviderProps) {
             // Processar valor baseado no tipo
             if (type === 'json' && value) {
               try {
-                configuracoes[reactKey] = JSON.parse(value);
+                const parsedValue = JSON.parse(value);
+                if (reactKey === 'contactInfo') {
+                  configuracoes.contactInfo = {
+                    ...defaultTheme.contactInfo,
+                    ...parsedValue
+                  };
+                } else {
+                  configuracoes[reactKey] = parsedValue;
+                }
               } catch (e) {
                 console.error('Erro ao parsear JSON:', e);
                 configuracoes[reactKey] = defaultTheme[reactKey];
@@ -143,7 +196,14 @@ export function ThemeProvider({ children }: ThemeProviderProps) {
     if (savedTheme) {
       try {
         const parsedTheme = JSON.parse(savedTheme);
-        setTheme({ ...defaultTheme, ...parsedTheme });
+        setTheme({
+          ...defaultTheme,
+          ...parsedTheme,
+          contactInfo: {
+            ...defaultTheme.contactInfo,
+            ...(parsedTheme.contactInfo || {})
+          }
+        });
       } catch (error) {
         console.error('Erro ao carregar tema do localStorage:', error);
         setTheme(defaultTheme);
@@ -174,8 +234,55 @@ export function ThemeProvider({ children }: ThemeProviderProps) {
     }
   }, [theme]);
 
+  useEffect(() => {
+    const containerId = extractGtmContainerId(theme.googleTagManagerId || '');
+    const existingScript = document.getElementById(GTM_SCRIPT_ID);
+    const existingNoScript = document.getElementById(GTM_NOSCRIPT_ID);
+
+    existingScript?.remove();
+    existingNoScript?.remove();
+
+    if (!containerId) {
+      return;
+    }
+
+    const windowWithDataLayer = window as Window & { dataLayer?: Array<Record<string, unknown>> };
+    windowWithDataLayer.dataLayer = windowWithDataLayer.dataLayer || [];
+    windowWithDataLayer.dataLayer.push({
+      'gtm.start': Date.now(),
+      event: 'gtm.js'
+    });
+
+    const script = document.createElement('script');
+    script.id = GTM_SCRIPT_ID;
+    script.async = true;
+    script.src = `https://www.googletagmanager.com/gtm.js?id=${containerId}`;
+    document.head.appendChild(script);
+
+    const noScript = document.createElement('noscript');
+    noScript.id = GTM_NOSCRIPT_ID;
+
+    const iframe = document.createElement('iframe');
+    iframe.id = GTM_IFRAME_ID;
+    iframe.src = `https://www.googletagmanager.com/ns.html?id=${containerId}`;
+    iframe.height = '0';
+    iframe.width = '0';
+    iframe.style.display = 'none';
+    iframe.style.visibility = 'hidden';
+
+    noScript.appendChild(iframe);
+    document.body.insertBefore(noScript, document.body.firstChild);
+  }, [theme.googleTagManagerId]);
+
   const updateTheme = async (newTheme: Partial<ThemeConfig>) => {
-    const updatedTheme = { ...theme, ...newTheme };
+    const updatedTheme = {
+      ...theme,
+      ...newTheme,
+      contactInfo: {
+        ...theme.contactInfo,
+        ...(newTheme.contactInfo || {})
+      }
+    };
     setTheme(updatedTheme);
     
     // Salvar no localStorage como backup
@@ -195,15 +302,22 @@ export function ThemeProvider({ children }: ThemeProviderProps) {
       
       // Mapeamento de chaves React para banco
       const configuracoes = [
-        { key: 'site_name', value: updatedTheme.siteName, type: 'string' },
-        { key: 'primary_color', value: updatedTheme.primaryColor, type: 'string' },
-        { key: 'secondary_color', value: updatedTheme.secondaryColor, type: 'string' },
-        { key: 'logo_url', value: updatedTheme.logo, type: 'string' },
-        { key: 'favicon_url', value: updatedTheme.favicon, type: 'string' },
-        { key: 'webhook_url', value: updatedTheme.webhookUrl, type: 'string' },
-        { key: 'contact_info', value: JSON.stringify(updatedTheme.contactInfo), type: 'json' },
-        { key: 'theme_config', value: JSON.stringify(updatedTheme), type: 'json' }
+        { key: 'site_name', value: updatedTheme.siteName, type: 'string', description: 'Nome do site' },
+        { key: 'primary_color', value: updatedTheme.primaryColor, type: 'string', description: 'Cor primária' },
+        { key: 'secondary_color', value: updatedTheme.secondaryColor, type: 'string', description: 'Cor secundária' },
+        { key: 'logo_url', value: updatedTheme.logo, type: 'string', description: 'Logo principal' },
+        { key: 'logo_horizontal_url', value: updatedTheme.logoHorizontal, type: 'string', description: 'Logo horizontal' },
+        { key: 'logo_quadrada_url', value: updatedTheme.logoQuadrada, type: 'string', description: 'Logo quadrada' },
+        { key: 'favicon_url', value: updatedTheme.favicon, type: 'string', description: 'Favicon' },
+        { key: 'webhook_url', value: updatedTheme.webhookUrl, type: 'string', description: 'Webhook principal' },
+        { key: 'google_tag_manager_id', value: extractGtmContainerId(updatedTheme.googleTagManagerId), type: 'string', description: 'ID do Google Tag Manager' },
+        { key: 'contact_info', value: JSON.stringify(updatedTheme.contactInfo), type: 'json', description: 'Informações de contato' },
+        { key: 'contact_form_fields', value: JSON.stringify(updatedTheme.contactFormFields), type: 'json', description: 'Campos extras do formulário' },
+        { key: 'hero_banners', value: JSON.stringify(updatedTheme.heroBanners), type: 'json', description: 'Lista de banners da Hero com imagens para desktop e mobile' },
+        { key: 'theme_config', value: JSON.stringify(updatedTheme), type: 'json', description: 'Backup completo do tema' }
       ];
+
+      const saveErrors: string[] = [];
 
       // Usar upsert para inserir ou atualizar cada configuração
       for (const config of configuracoes) {
@@ -213,6 +327,7 @@ export function ThemeProvider({ children }: ThemeProviderProps) {
             config_key: config.key,
             config_value: config.value,
             config_type: config.type,
+            description: config.description,
             updated_at: new Date().toISOString()
           }, {
             onConflict: 'config_key'
@@ -220,12 +335,18 @@ export function ThemeProvider({ children }: ThemeProviderProps) {
 
         if (error) {
           console.error(`Erro ao salvar configuração ${config.key}:`, error);
+          saveErrors.push(`${config.key}: ${error.message}`);
         }
+      }
+
+      if (saveErrors.length > 0) {
+        throw new Error(`Falha ao salvar no Supabase: ${saveErrors.join(' | ')}`);
       }
       
       console.log('ThemeContext - Configurações salvas no Supabase');
     } catch (error) {
       console.error('ThemeContext - Erro ao salvar tema no Supabase:', error);
+      throw error;
     }
   };
 

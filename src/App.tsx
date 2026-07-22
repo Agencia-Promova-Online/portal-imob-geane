@@ -13,9 +13,12 @@ import { AdminLayout } from './components/admin/AdminLayout';
 // Pages
 import { Home } from './pages/Home';
 import { Imoveis } from './pages/Imoveis';
+import { ImoveisInfiniteScroll } from './pages/ImoveisInfiniteScroll';
 import { DetalhesImovel } from './pages/DetalhesImovel';
 import { BlogList } from './pages/blog/BlogList';
 import { BlogPost } from './pages/blog/BlogPost';
+import { SobreNos } from './pages/SobreNos';
+import { Contato } from './pages/Contato';
 import { NotFound } from './pages/NotFound';
 
 // Admin Pages
@@ -25,6 +28,7 @@ import { FormImovel } from './pages/admin/FormImovel';
 import { BlogDashboard } from './pages/admin/BlogDashboard';
 import { BlogForm } from './pages/admin/BlogForm';
 import { Configuracoes } from './pages/admin/Configuracoes';
+import { ProvasSociais } from './pages/admin/ProvasSociais';
 
 // Contexts
 import { AuthProvider } from './contexts/AuthContext';
@@ -71,6 +75,7 @@ function AppContent() {
               <Route path="imovel/novo" element={<FormImovel />} />
               <Route path="imovel/editar/:id" element={<FormImovel />} />
               <Route path="configuracoes" element={<Configuracoes />} />
+              <Route path="provas-sociais" element={<ProvasSociais />} />
               <Route path="blog" element={<BlogDashboard />} />
               <Route path="blog/novo" element={<BlogForm />} />
               <Route path="blog/editar/:id" element={<BlogForm />} />
@@ -90,7 +95,7 @@ function AppContent() {
               <>
                 <Header />
                 <main className="flex-grow">
-                  <Imoveis />
+                  <ImoveisInfiniteScroll />
                 </main>
                 <Footer />
               </>
@@ -118,6 +123,24 @@ function AppContent() {
                 <Header />
                 <main className="flex-grow">
                   <BlogPost />
+                </main>
+                <Footer />
+              </>
+            } />
+            <Route path="/sobre-nos" element={
+              <>
+                <Header />
+                <main className="flex-grow">
+                  <SobreNos />
+                </main>
+                <Footer />
+              </>
+            } />
+            <Route path="/contato" element={
+              <>
+                <Header />
+                <main className="flex-grow">
+                  <Contato />
                 </main>
                 <Footer />
               </>

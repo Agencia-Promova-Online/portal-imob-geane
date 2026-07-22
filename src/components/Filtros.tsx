@@ -51,9 +51,7 @@ export function Filtros({ filters, onFilterChange, onClearFilters, resultCount }
 
   return (
     <div 
-      className="bg-white p-4 md:p-6 rounded-xl shadow-md mb-8"
-      data-aos="fade-down"
-      data-aos-duration="600"
+      className="bg-white p-4 md:p-6 mb-8"
     >
       {/* Header dos Filtros */}
       <div className="flex items-center justify-between mb-4">
