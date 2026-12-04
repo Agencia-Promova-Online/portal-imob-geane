@@ -1,13 +1,14 @@
 import React from 'react';
 import { Link } from 'react-router-dom';
-import { Search, ArrowRight } from 'lucide-react';
+import { Search, ArrowRight, Loader2 } from 'lucide-react';
+import AOS from 'aos';
 import { useTheme } from '../../contexts/ThemeContext';
 import { useBlog } from '../../hooks/useBlog';
 import { BlogCard } from '../../components/blog/BlogCard';
 
 export function BlogList() {
   const { theme } = useTheme();
-  const { posts } = useBlog();
+  const { posts, isLoading = false } = useBlog();
   const [searchTerm, setSearchTerm] = React.useState('');
 
   // Atualizar título da página
@@ -18,6 +19,14 @@ export function BlogList() {
       document.title = theme.siteName;
     };
   }, [theme.siteName]);
+
+  // Recalcula as animações do AOS depois que os posts são renderizados
+  // assincronamente, senão os cards permanecem invisíveis até recarregar.
+  React.useEffect(() => {
+    if (posts.length > 0) {
+      AOS.refresh();
+    }
+  }, [posts.length]);
 
   const filteredPosts = posts
     .filter(post => post.status === 'publicado')
@@ -56,7 +65,12 @@ export function BlogList() {
         </div>
 
         {/* Lista de Posts */}
-        {filteredPosts.length === 0 ? (
+        {isLoading && posts.length === 0 ? (
+          <div className="flex flex-col items-center justify-center py-16">
+            <Loader2 className="w-10 h-10 text-blue-600 animate-spin mb-4" />
+            <p className="text-gray-600">Carregando artigos...</p>
+          </div>
+        ) : filteredPosts.length === 0 ? (
           <div className="text-center py-16" data-aos="fade-up" data-aos-duration="600">
             <div className="max-w-md mx-auto">
               <div className="w-24 h-24 bg-gray-100 rounded-full flex items-center justify-center mx-auto mb-4">

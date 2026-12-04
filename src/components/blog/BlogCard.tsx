@@ -2,7 +2,7 @@ import React from 'react';
 import { Link } from 'react-router-dom';
 import { Calendar, User, ArrowRight, Eye } from 'lucide-react';
 import { BlogPost } from '../../data/blogData';
-import { useBlog } from '../../hooks/useBlog';
+import { getSlugFromPost } from '../../hooks/useBlog';
 
 interface BlogCardProps {
   post: BlogPost;
@@ -10,8 +10,6 @@ interface BlogCardProps {
 }
 
 export function BlogCard({ post, showExcerpt = true }: BlogCardProps) {
-  const { getSlugFromPost } = useBlog();
-  
   const formatDate = (dateString: string) => {
     return new Date(dateString).toLocaleDateString('pt-BR', {
       day: '2-digit',
