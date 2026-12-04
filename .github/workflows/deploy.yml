@@ -41,5 +41,5 @@ jobs:
           username: ${{ secrets.FTP_USERNAME }}
           password: ${{ secrets.FTP_PASSWORD }}
           local-dir: ./dist/
-          server-dir: ./imobiliaria.geanepaula.sobreteto.com.br/
+          server-dir: ./geanepaulaimobiliaria.com.br/
           dangerous-clean-slate: true
