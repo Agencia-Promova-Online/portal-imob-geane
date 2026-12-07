@@ -28,14 +28,18 @@ export function BlogList() {
     }
   }, [posts.length]);
 
-  const filteredPosts = posts
-    .filter(post => post.status === 'publicado')
+  const publishedPosts = posts.filter(post => post.status === 'publicado');
+  const filteredPosts = publishedPosts
     .filter(post => 
       post.titulo.toLowerCase().includes(searchTerm.toLowerCase()) ||
       post.resumo.toLowerCase().includes(searchTerm.toLowerCase()) ||
       post.tags.some(tag => tag.toLowerCase().includes(searchTerm.toLowerCase()))
     )
     .sort((a, b) => new Date(b.dataPublicacao).getTime() - new Date(a.dataPublicacao).getTime());
+
+  if (!isLoading && publishedPosts.length === 0) {
+    return null;
+  }
 
   return (
     <div className="min-h-screen pt-20">

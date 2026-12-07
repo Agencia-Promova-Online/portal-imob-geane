@@ -31,6 +31,7 @@ import { useInView } from '../hooks/useInView';
 import { useParallax } from '../hooks/useParallax';
 import { Imovel } from '../data/mockData';
 import { createUniqueSlug } from '../utils/slugUtils';
+import { formatSalePrice } from '../utils/propertyDisplay';
 import sectionBannerImage from '../assets/1.png';
 import centerKeyImage from '../assets/2.png';
 import topicIconImage from '../assets/3.png';
@@ -71,13 +72,6 @@ function WhatsAppLogo() {
     </svg>
   );
 }
-
-const formatPrice = (price: number) =>
-  new Intl.NumberFormat('pt-BR', {
-    style: 'currency',
-    currency: 'BRL',
-    minimumFractionDigits: 0,
-  }).format(price);
 
 const propertyTypeLabel = (type: string) => {
   const labels: Record<string, string> = {
@@ -178,7 +172,7 @@ function FeaturedPropertyCard({ imovel, themePrimary, themeSecondary, delay }: {
           </div>
           <div className="rounded-2xl border border-white/20 bg-white/12 px-4 py-3 text-right text-white backdrop-blur-md">
             <div className="text-xs uppercase tracking-[0.18em] text-white/70">Valor</div>
-            <div className="mt-1 text-lg font-bold">{formatPrice(imovel.valor)}</div>
+            <div className="mt-1 text-lg font-bold">{formatSalePrice(imovel)}</div>
           </div>
         </div>
       </div>
@@ -295,17 +289,7 @@ export function Home() {
         </div>
       </section>
 
-      <section className="container mx-auto  px-4 pt-10 sm:px-6 sm:pt-12 lg:px-8" style={{ backgroundColor: `${theme.secondaryColor}` }}>
-        <div className="overflow-hidden bg-white/92 backdrop-blur-xl" data-aos="fade-up" data-aos-duration="900">
-            <Filtros
-              filters={filters}
-              onFilterChange={updateFilter}
-              onClearFilters={clearFilters}
-              resultCount={filteredImoveis.length}
-            />
-         
-        </div>
-      </section>
+    
       <section className="py-16 sm:py-20" style={{ backgroundColor: `${theme.secondaryColor}` }}>
         <div className="container mx-auto px-4 sm:px-6 lg:px-8">
           <div className="mb-10 flex flex-col items-center justify-center gap-4 text-center lg:flex-row lg:items-center lg:justify-center" data-aos="fade-up">
@@ -589,12 +573,11 @@ export function Home() {
               {recentBlogPosts.map((post, index) => (
                 <div
                   key={post.id}
-                  className="rounded-[30px] border border-gray-200/80 bg-white p-2 shadow-[0_18px_60px_rgba(15,23,42,0.08)] transition-transform duration-300 hover:-translate-y-1"
                   data-aos="fade-up"
                   data-aos-delay={index * 70}
                 >
                   <BlogCard post={post} showExcerpt={false} />
-                </div>
+                  </div>
               ))}
             </div>
 

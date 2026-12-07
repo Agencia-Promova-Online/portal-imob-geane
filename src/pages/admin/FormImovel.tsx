@@ -21,8 +21,17 @@ export function FormImovel() {
     titulo: '',
     descricao: '',
     metros_quadrados: 0,
+    area_privativa: 0,
+    area_total: 0,
     unidade_area: 'm²' as 'm²' | 'ha',
     valor: 0,
+    valor_venda_na: false,
+    valor_aluguel: 0,
+    valor_aluguel_na: false,
+    condominio: 0,
+    condominio_na: false,
+    iptu: 0,
+    iptu_na: false,
     quartos: 0,
     banheiros: 0,
     garagem: 0,
@@ -75,8 +84,17 @@ export function FormImovel() {
               titulo: imovel.titulo,
               descricao: imovel.descricao,
               metros_quadrados: imovel.metros_quadrados,
+              area_privativa: imovel.area_privativa || 0,
+              area_total: imovel.area_total ?? imovel.metros_quadrados,
               unidade_area: imovel.unidade_area || 'm²',
               valor: imovel.valor,
+              valor_venda_na: imovel.valor_venda_na || false,
+              valor_aluguel: imovel.valor_aluguel || 0,
+              valor_aluguel_na: imovel.valor_aluguel_na || false,
+              condominio: imovel.condominio || 0,
+              condominio_na: imovel.condominio_na || false,
+              iptu: imovel.iptu || 0,
+              iptu_na: imovel.iptu_na || false,
               quartos: imovel.quartos,
               banheiros: imovel.banheiros,
               garagem: imovel.garagem,
@@ -260,6 +278,12 @@ export function FormImovel() {
 
       const imovelData = {
         ...formData,
+        metros_quadrados: formData.area_total || formData.area_privativa || formData.metros_quadrados,
+        area_total: formData.area_total || 0,
+        valor: formData.valor_venda_na ? 0 : formData.valor,
+        valor_aluguel: formData.valor_aluguel_na ? null : formData.valor_aluguel || null,
+        condominio: formData.condominio_na ? null : formData.condominio || null,
+        iptu: formData.iptu_na ? null : formData.iptu || null,
         coverImageId,
         capa: coverImageUrl,
         fotos: formData.fotos // Garantir que as fotos sejam salvas corretamente
@@ -410,60 +434,151 @@ export function FormImovel() {
                 </select>
               </div>
 
-              <div>
-                <label className="block text-sm font-medium text-gray-700 mb-2">
-                  Valor (R$) *
-                </label>
-                <input
-                  type="number"
-                  name="valor"
-                  required
-                  min="0"
-                  value={formData.valor}
-                  onChange={handleChange}
-                  className="w-full p-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500"
-                  placeholder="450000"
-                />
+              <div className="md:col-span-2 rounded-lg border border-gray-200 p-5">
+                <h3 className="mb-5 text-lg font-semibold text-gray-900">Valores (R$)</h3>
+                <div className="grid grid-cols-1 gap-5 md:grid-cols-2">
+                  <div>
+                    <label className="mb-2 block text-sm font-medium text-gray-700">Valor de venda</label>
+                    <input
+                      type="number"
+                      name="valor"
+                      required={!formData.valor_venda_na}
+                      min="0"
+                      step="0.01"
+                      disabled={formData.valor_venda_na}
+                      value={formData.valor || ''}
+                      onChange={handleChange}
+                      className="w-full rounded-lg border border-gray-300 p-3 focus:border-blue-500 focus:ring-2 focus:ring-blue-500 disabled:bg-gray-100"
+                      placeholder="450000"
+                    />
+                    <label className="mt-2 flex cursor-pointer items-center gap-2 text-sm text-gray-600">
+                      <input
+                        type="checkbox"
+                        checked={formData.valor_venda_na}
+                        onChange={(e) => setFormData(prev => ({ ...prev, valor_venda_na: e.target.checked }))}
+                        className="rounded border-gray-300 text-blue-600 focus:ring-blue-500"
+                      />
+                      Não se aplica (exibir “Sob Consulta”)
+                    </label>
+                  </div>
+
+                  <div>
+                    <label className="mb-2 block text-sm font-medium text-gray-700">Valor de aluguel</label>
+                    <input
+                      type="number"
+                      name="valor_aluguel"
+                      min="0"
+                      step="0.01"
+                      disabled={formData.valor_aluguel_na}
+                      value={formData.valor_aluguel || ''}
+                      onChange={handleChange}
+                      className="w-full rounded-lg border border-gray-300 p-3 focus:border-blue-500 focus:ring-2 focus:ring-blue-500 disabled:bg-gray-100"
+                      placeholder="2500"
+                    />
+                    <label className="mt-2 flex cursor-pointer items-center gap-2 text-sm text-gray-600">
+                      <input
+                        type="checkbox"
+                        checked={formData.valor_aluguel_na}
+                        onChange={(e) => setFormData(prev => ({ ...prev, valor_aluguel_na: e.target.checked }))}
+                        className="rounded border-gray-300 text-blue-600 focus:ring-blue-500"
+                      />
+                      Não se aplica (N/A)
+                    </label>
+                  </div>
+
+                  <div>
+                    <label className="mb-2 block text-sm font-medium text-gray-700">Condomínio (R$)</label>
+                    <input
+                      type="number"
+                      name="condominio"
+                      min="0"
+                      step="0.01"
+                      disabled={formData.condominio_na}
+                      value={formData.condominio || ''}
+                      onChange={handleChange}
+                      className="w-full rounded-lg border border-gray-300 p-3 focus:border-blue-500 focus:ring-2 focus:ring-blue-500 disabled:bg-gray-100"
+                    />
+                    <label className="mt-2 flex cursor-pointer items-center gap-2 text-sm text-gray-600">
+                      <input
+                        type="checkbox"
+                        checked={formData.condominio_na}
+                        onChange={(e) => setFormData(prev => ({ ...prev, condominio_na: e.target.checked }))}
+                        className="rounded border-gray-300 text-blue-600 focus:ring-blue-500"
+                      />
+                      Não se aplica (N/A)
+                    </label>
+                  </div>
+
+                  <div>
+                    <label className="mb-2 block text-sm font-medium text-gray-700">IPTU (R$)</label>
+                    <input
+                      type="number"
+                      name="iptu"
+                      min="0"
+                      step="0.01"
+                      disabled={formData.iptu_na}
+                      value={formData.iptu || ''}
+                      onChange={handleChange}
+                      className="w-full rounded-lg border border-gray-300 p-3 focus:border-blue-500 focus:ring-2 focus:ring-blue-500 disabled:bg-gray-100"
+                    />
+                    <label className="mt-2 flex cursor-pointer items-center gap-2 text-sm text-gray-600">
+                      <input
+                        type="checkbox"
+                        checked={formData.iptu_na}
+                        onChange={(e) => setFormData(prev => ({ ...prev, iptu_na: e.target.checked }))}
+                        className="rounded border-gray-300 text-blue-600 focus:ring-blue-500"
+                      />
+                      Não se aplica (N/A)
+                    </label>
+                  </div>
+                </div>
               </div>
 
-              <div>
-                <label className="block text-sm font-medium text-gray-700 mb-2">
-                  Área *
-                </label>
-                <div className="flex gap-2">
-                  <input
-                    type="text"
-                    name="metros_quadrados"
-                    required
-                    value={formData.metros_quadrados}
-                    onChange={(e) => {
-                      const value = e.target.value;
-                      // Permitir apenas números, vírgula e ponto
-                      const regex = /^[0-9]*[,.]?[0-9]*$/;
-                      if (regex.test(value) || value === '') {
-                        handleChange(e);
-                      }
-                    }}
-                    onBlur={(e) => {
-                      // Converter vírgula para ponto ao perder o foco
-                      const value = e.target.value.replace(',', '.');
-                      if (value && !isNaN(parseFloat(value))) {
-                        e.target.value = value;
-                        handleChange(e);
-                      }
-                    }}
-                    className="flex-1 p-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500"
-                    placeholder="85,5 ou 85.5"
-                  />
-                  <select
-                    name="unidade_area"
-                    value={formData.unidade_area}
-                    onChange={handleChange}
-                    className="w-20 p-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500"
-                  >
-                    <option value="m²">m²</option>
-                    <option value="ha">ha</option>
-                  </select>
+              <div className="md:col-span-2 rounded-lg border border-gray-200 p-5">
+                <h3 className="mb-5 text-lg font-semibold text-gray-900">Área do imóvel</h3>
+                <div className="grid grid-cols-1 gap-5 md:grid-cols-2">
+                  <div>
+                    <label className="mb-2 block text-sm font-medium text-gray-700">
+                      Área privativa ({formData.unidade_area})
+                    </label>
+                    <input
+                      type="number"
+                      name="area_privativa"
+                      min="0"
+                      step="0.01"
+                      value={formData.area_privativa || ''}
+                      onChange={handleChange}
+                      className="w-full rounded-lg border border-gray-300 p-3 focus:border-blue-500 focus:ring-2 focus:ring-blue-500"
+                      placeholder="Ex.: 85"
+                    />
+                  </div>
+                  <div>
+                    <label className="mb-2 block text-sm font-medium text-gray-700">
+                      Área total ({formData.unidade_area}) *
+                    </label>
+                    <div className="flex gap-2">
+                      <input
+                        type="number"
+                        name="area_total"
+                        required
+                        min="0"
+                        step="0.01"
+                        value={formData.area_total || ''}
+                        onChange={handleChange}
+                        className="min-w-0 flex-1 rounded-lg border border-gray-300 p-3 focus:border-blue-500 focus:ring-2 focus:ring-blue-500"
+                        placeholder="Ex.: 100"
+                      />
+                      <select
+                        name="unidade_area"
+                        value={formData.unidade_area}
+                        onChange={handleChange}
+                        className="w-24 rounded-lg border border-gray-300 p-3 focus:border-blue-500 focus:ring-2 focus:ring-blue-500"
+                      >
+                        <option value="m²">m²</option>
+                        <option value="ha">ha</option>
+                      </select>
+                    </div>
+                  </div>
                 </div>
               </div>
 

@@ -1,0 +1,8 @@
+User-agent: *
+Allow: /
+
+# Área administrativa não deve ser indexada
+Disallow: /admin
+Disallow: /admin/
+
+Sitemap: https://geanepaulaimobiliaria.com.br/sitemap.xml

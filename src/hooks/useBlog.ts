@@ -1,6 +1,5 @@
 import { useCallback, useEffect, useState } from 'react';
 import { BlogPost } from '../data/blogData';
-import { blogPosts as mockPosts } from '../data/blogData';
 
 const SUPABASE_QUERY_TIMEOUT_MS = 15000;
 
@@ -55,13 +54,13 @@ const formatSupabasePost = (post: any): BlogPost => ({
   slug: post.slug
 });
 
-// Busca os posts no Supabase (com fallback para os dados mock em qualquer erro)
+// Busca os posts no Supabase. Sem registros, o blog permanece vazio.
 async function fetchPosts(): Promise<BlogPost[]> {
   const supabaseUrl = import.meta.env.VITE_SUPABASE_URL;
 
   if (!supabaseUrl || supabaseUrl === 'your_supabase_url_here') {
-    console.log('useBlog - Usando dados mock (Supabase não configurado)');
-    return mockPosts;
+    console.warn('useBlog - Supabase não configurado; nenhum artigo será exibido.');
+    return [];
   }
 
   try {
@@ -77,19 +76,18 @@ async function fetchPosts(): Promise<BlogPost[]> {
     );
 
     if (error) {
-      console.error('useBlog - Erro do Supabase, usando dados mock:', error);
-      return mockPosts;
+      console.error('useBlog - Erro ao carregar artigos do Supabase:', error);
+      return [];
     }
 
     if (data && data.length > 0) {
       return data.map(formatSupabasePost);
     }
 
-    console.log('useBlog - Nenhum dado no Supabase, usando dados mock');
-    return mockPosts;
+    return [];
   } catch (error) {
-    console.error('useBlog - Erro ao conectar com Supabase, usando dados mock:', error);
-    return mockPosts;
+    console.error('useBlog - Erro ao conectar com Supabase:', error);
+    return [];
   }
 }
 
@@ -130,18 +128,14 @@ export function useBlog() {
       setPosts(loadedPosts);
       setIsInitialized(true);
     } catch (error) {
-      console.error('useBlog - Erro geral, usando dados mock:', error);
-      setPosts(mockPosts);
+      console.error('useBlog - Erro geral ao carregar artigos:', error);
+      postsCache = [];
+      postsInitialized = true;
+      setPosts([]);
       setIsInitialized(true);
     } finally {
       setIsLoading(false);
     }
-  }, []);
-
-  const applyLocal = useCallback((updater: (prev: BlogPost[]) => BlogPost[]) => {
-    postsCache = updater(postsCache);
-    postsInitialized = true;
-    setPosts(postsCache);
   }, []);
 
   // Carregar posts apenas uma vez na inicialização (usa o cache quando disponível)
@@ -175,16 +169,7 @@ export function useBlog() {
     const supabaseUrl = import.meta.env.VITE_SUPABASE_URL;
 
     if (!supabaseUrl || supabaseUrl === 'your_supabase_url_here') {
-      // Simular adição para desenvolvimento
-      const novoPost = {
-        id: Date.now().toString(),
-        ...postData,
-        dataPublicacao: new Date().toISOString().split('T')[0],
-        dataAtualizacao: new Date().toISOString().split('T')[0],
-        visualizacoes: 0
-      };
-      applyLocal(prev => [novoPost, ...prev]);
-      return novoPost;
+      throw new Error('Supabase não está configurado. O artigo não foi salvo.');
     }
 
     setIsLoading(true);
@@ -223,16 +208,7 @@ export function useBlog() {
       return { id: data.id, ...postData };
     } catch (error) {
       console.error('useBlog - Erro ao adicionar post:', error);
-      // Fallback: adicionar localmente
-      const novoPost = {
-        id: Date.now().toString(),
-        ...postData,
-        dataPublicacao: new Date().toISOString().split('T')[0],
-        dataAtualizacao: new Date().toISOString().split('T')[0],
-        visualizacoes: 0
-      };
-      applyLocal(prev => [novoPost, ...prev]);
-      return novoPost;
+      throw error;
     } finally {
       setIsLoading(false);
     }
@@ -244,11 +220,7 @@ export function useBlog() {
     const supabaseUrl = import.meta.env.VITE_SUPABASE_URL;
 
     if (!supabaseUrl || supabaseUrl === 'your_supabase_url_here') {
-      // Simular atualização para desenvolvimento
-      applyLocal(prev => prev.map(post =>
-        post.id === id ? { ...post, ...updatedData } : post
-      ));
-      return;
+      throw new Error('Supabase não está configurado. O artigo não foi atualizado.');
     }
 
     setIsLoading(true);
@@ -289,10 +261,7 @@ export function useBlog() {
       await loadPosts(true);
     } catch (error) {
       console.error('useBlog - Erro ao atualizar post:', error);
-      // Fallback: atualizar localmente
-      applyLocal(prev => prev.map(post =>
-        post.id === id ? { ...post, ...updatedData } : post
-      ));
+      throw error;
     } finally {
       setIsLoading(false);
     }
@@ -304,9 +273,7 @@ export function useBlog() {
     const supabaseUrl = import.meta.env.VITE_SUPABASE_URL;
 
     if (!supabaseUrl || supabaseUrl === 'your_supabase_url_here') {
-      // Simular exclusão para desenvolvimento
-      applyLocal(prev => prev.filter(post => post.id !== id));
-      return;
+      throw new Error('Supabase não está configurado. O artigo não foi excluído.');
     }
 
     setIsLoading(true);
@@ -329,8 +296,7 @@ export function useBlog() {
       await loadPosts(true);
     } catch (error) {
       console.error('useBlog - Erro ao deletar post:', error);
-      // Fallback: deletar localmente
-      applyLocal(prev => prev.filter(post => post.id !== id));
+      throw error;
     } finally {
       setIsLoading(false);
     }

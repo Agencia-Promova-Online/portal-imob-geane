@@ -14,7 +14,7 @@ export function Header() {
   };
 
   return (
-    <header className="fixed top-0 w-full z-50 transition-all duration-300 px-1">
+    <header className="fixed top-0 w-full z-50 transition-all duration-300">
       <div className="shadow-2xl backdrop-blur-md" style={{ backgroundColor: `${theme.secondaryColor}` }}>
         <div className="container mx-auto px-4 sm:px-6 lg:px-8">
         <div className="flex justify-between items-center h-16">

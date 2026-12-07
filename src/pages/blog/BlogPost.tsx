@@ -82,28 +82,9 @@ export function BlogPost() {
     );
   }
 
-  // Se ainda não tem posts carregados, mostrar loading
+  // Sem artigos publicados, não renderizar conteúdo fictício ou mensagens vazias.
   if (posts.length === 0 && !blogLoading) {
-    return (
-      <div className="min-h-screen pt-20">
-        <div className="container mx-auto px-4 sm:px-6 lg:px-8 py-8">
-          <div className="max-w-4xl mx-auto">
-            <div className="flex items-center justify-center py-16">
-              <div className="text-center">
-                <p className="text-gray-600">Nenhum artigo disponível.</p>
-                <Link
-                  to="/blog"
-                  className="inline-flex items-center space-x-2 text-blue-600 hover:text-blue-700 mt-4"
-                >
-                  <ArrowLeft size={20} />
-                  <span>Voltar ao Blog</span>
-                </Link>
-              </div>
-            </div>
-          </div>
-        </div>
-      </div>
-    );
+    return null;
   }
 
   // Se ainda não encontrou o post, mostrar loading
@@ -139,6 +120,11 @@ export function BlogPost() {
     const minutes = Math.ceil(wordCount / wordsPerMinute);
     return minutes;
   };
+
+  // Alguns artigos são cadastrados com HTML (títulos, listas, negrito).
+  // Quando há tags, renderizamos como HTML formatado; caso contrário,
+  // mantemos o texto puro preservando as quebras de linha.
+  const hasHtmlContent = /<\/?[a-z][\s\S]*>/i.test(post.conteudo);
 
   const handleShare = async () => {
     if (navigator.share) {
@@ -239,16 +225,24 @@ export function BlogPost() {
 
           {/* Conteúdo do Post */}
           <div className="bg-white rounded-xl shadow-md p-8 mb-8" data-aos="fade-up" data-aos-duration="600" data-aos-delay="200">
-            <div 
-              className="text-gray-800 leading-relaxed text-lg"
-              style={{
-                whiteSpace: 'pre-wrap',
-                lineHeight: '1.8',
-                fontSize: '18px'
-              }}
-            >
-              {post.conteudo}
-            </div>
+            {hasHtmlContent ? (
+              // Conteúdo em HTML: renderiza as tags formatadas (sem exibi-las)
+              <div
+                className="article-content"
+                dangerouslySetInnerHTML={{ __html: post.conteudo }}
+              />
+            ) : (
+              <div
+                className="text-gray-800 leading-relaxed text-lg"
+                style={{
+                  whiteSpace: 'pre-wrap',
+                  lineHeight: '1.8',
+                  fontSize: '18px'
+                }}
+              >
+                {post.conteudo}
+              </div>
+            )}
           </div>
 
           {/* CTA do Blog */}

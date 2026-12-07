@@ -4,6 +4,7 @@ import { Bed, Bath, Car, Square, MapPin } from 'lucide-react';
 import { Imovel } from '../data/mockData';
 import { createUniqueSlug } from '../utils/slugUtils';
 import { generateImageAltText, generateImageTitle } from '../utils/seoUtils';
+import { formatSalePrice } from '../utils/propertyDisplay';
 import { WatermarkedImage } from './WatermarkedImage';
 
 interface CardImovelProps {
@@ -11,14 +12,6 @@ interface CardImovelProps {
 }
 
 export function CardImovel({ imovel }: CardImovelProps) {
-  const formatPrice = (price: number) => {
-    return new Intl.NumberFormat('pt-BR', {
-      style: 'currency',
-      currency: 'BRL',
-      minimumFractionDigits: 0,
-    }).format(price);
-  };
-
   const capitalizeType = (type: string) => {
     const types: { [key: string]: string } = {
       apartamento: 'Apartamento',
@@ -44,7 +37,7 @@ export function CardImovel({ imovel }: CardImovelProps) {
         <WatermarkedImage
           src={imovel.capa || imovel.fotos[0]?.url || 'https://images.pexels.com/photos/1643383/pexels-photo-1643383.jpeg?auto=compress&cs=tinysrgb&w=800'}
           alt={imovel.fotos[0] ? generateImageAltText(imovel, imovel.fotos[0], 0, 'gallery') : `${capitalizeType(imovel.tipo)} ${imovel.titulo} em ${imovel.cidade}, ${imovel.estado}`}
-          title={imovel.fotos[0] ? generateImageTitle(imovel, imovel.fotos[0], 0) : `${capitalizeType(imovel.tipo)} ${imovel.titulo} - ${formatPrice(imovel.valor)}`}
+          title={imovel.fotos[0] ? generateImageTitle(imovel, imovel.fotos[0], 0) : `${capitalizeType(imovel.tipo)} ${imovel.titulo} - ${formatSalePrice(imovel)}`}
           className="w-full h-48 object-cover transition-transform duration-300 hover:scale-110"
           loading="lazy"
         />
@@ -114,7 +107,7 @@ export function CardImovel({ imovel }: CardImovelProps) {
         {/* Preço e Botão */}
         <div className="flex justify-between items-center">
           <div className="text-2xl font-bold text-green-600">
-            {formatPrice(imovel.valor)}
+            {formatSalePrice(imovel)}
           </div>
           <Link
             to={`/imovel/${createUniqueSlug(imovel.titulo, imovel.id)}`}

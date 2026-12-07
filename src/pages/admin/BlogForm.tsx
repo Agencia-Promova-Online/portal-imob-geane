@@ -28,6 +28,10 @@ export function BlogForm() {
   const [isLoading, setIsLoading] = useState(false);
   const [showPreview, setShowPreview] = useState(false);
   const [coverImage, setCoverImage] = useState<ImageFile[]>([]);
+  const [isCoverUploading, setIsCoverUploading] = useState(false);
+  // Controla qual artigo já foi carregado no formulário. Evita recarregar e
+  // sobrescrever o que o usuário editou a cada render.
+  const hydratedPostIdRef = React.useRef<string | null>(null);
 
   console.log('BlogForm - isEditing:', isEditing, 'id:', id);
   console.log('BlogForm - formData:', formData);
@@ -43,38 +47,47 @@ export function BlogForm() {
   }, [isEditing, theme.siteName]);
 
   useEffect(() => {
-    if (isEditing && id && isInitialized && !blogLoading) {
-      console.log('BlogForm - Carregando post para edição, ID:', id);
-      const post = getPostById(id);
-      console.log('BlogForm - Post encontrado para edição:', post);
-      if (post) {
-        setFormData({
-          titulo: post.titulo,
-          conteudo: post.conteudo,
-          resumo: post.resumo,
-          autor: post.autor,
-          status: post.status,
-          tags: post.tags || [],
-          imagemCapa: post.imagemCapa || ''
-        });
-        
-        // Se tem imagem de capa, criar objeto ImageFile
-        if (post.imagemCapa) {
-          const imageFile: ImageFile = {
-            id: '1',
-            name: 'capa.jpg',
-            url: post.imagemCapa,
-            size: 0,
-            type: 'image/jpeg'
-          };
-          setCoverImage([imageFile]);
-        }
-      } else {
-        console.log('BlogForm - Post não encontrado, redirecionando');
-        navigate('/admin/blog');
-      }
+    if (!isEditing || !id || !isInitialized || blogLoading) return;
+
+    // Carrega o artigo no formulário apenas uma vez. Sem esta trava, o efeito
+    // roda a cada render (getPostById muda de identidade) e desfaz as alterações
+    // do usuário — o que impedia, por exemplo, mudar o status para "Publicado".
+    if (hydratedPostIdRef.current === id) return;
+
+    console.log('BlogForm - Carregando post para edição, ID:', id);
+    const post = getPostById(id);
+    console.log('BlogForm - Post encontrado para edição:', post);
+
+    if (!post) {
+      console.log('BlogForm - Post não encontrado, redirecionando');
+      navigate('/admin/blog');
+      return;
     }
-  }, [id, isEditing, getPostById, navigate, blogLoading, isInitialized, posts]);
+
+    hydratedPostIdRef.current = id;
+
+    setFormData({
+      titulo: post.titulo,
+      conteudo: post.conteudo,
+      resumo: post.resumo,
+      autor: post.autor,
+      status: post.status,
+      tags: post.tags || [],
+      imagemCapa: post.imagemCapa || ''
+    });
+
+    // Se tem imagem de capa, criar objeto ImageFile
+    if (post.imagemCapa) {
+      const imageFile: ImageFile = {
+        id: '1',
+        name: 'capa.jpg',
+        url: post.imagemCapa,
+        size: 0,
+        type: 'image/jpeg'
+      };
+      setCoverImage([imageFile]);
+    }
+  }, [id, isEditing, getPostById, navigate, blogLoading, isInitialized]);
 
   // Mostrar loading enquanto carrega dados para edição
   if (isEditing && (!isInitialized || blogLoading)) {
@@ -140,6 +153,12 @@ export function BlogForm() {
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     e.stopPropagation();
+
+    if (isCoverUploading) {
+      alert('Aguarde o envio da imagem de capa terminar antes de salvar o artigo.');
+      return;
+    }
+
     setIsLoading(true);
     
     console.log('BlogForm - Salvando:', { isEditing, id, formData });
@@ -163,7 +182,8 @@ export function BlogForm() {
       navigate('/admin/blog');
     } catch (error) {
       console.error('Erro ao salvar artigo:', error);
-      alert('Erro ao salvar artigo. Tente novamente.');
+      const message = error instanceof Error ? error.message : 'erro desconhecido';
+      alert(`Erro ao salvar artigo: ${message}`);
     } finally {
       setIsLoading(false);
     }
@@ -315,17 +335,39 @@ export function BlogForm() {
             {/* Imagem de Capa */}
             <div className="bg-white p-6 rounded-xl shadow-md">
               <h2 className="text-xl font-semibold text-gray-900 mb-6">Imagem de Capa</h2>
+
+              <div className="mb-6">
+                <label htmlFor="imagemCapa" className="mb-2 block text-sm font-medium text-gray-700">
+                  URL da capa do artigo
+                </label>
+                <input
+                  id="imagemCapa"
+                  type="url"
+                  name="imagemCapa"
+                  value={formData.imagemCapa}
+                  onChange={(e) => {
+                    handleChange(e);
+                    setCoverImage([]);
+                  }}
+                  className="w-full rounded-lg border border-gray-300 p-3 focus:border-blue-500 focus:ring-2 focus:ring-blue-500"
+                  placeholder="https://exemplo.com/imagem.jpg"
+                />
+                <p className="mt-2 text-sm text-gray-500">
+                  A URL será salva no Supabase e usada na capa do card e no topo do artigo.
+                </p>
+              </div>
               
               <ImageUpload
                 images={coverImage}
                 coverImageId={coverImage[0]?.id || ''}
                 onImagesChange={handleCoverImageChange}
                 onCoverChange={() => {}} // Não usado para blog (só uma imagem)
+                onUploadStatusChange={setIsCoverUploading}
                 maxImages={1}
               />
               
               <p className="text-sm text-gray-500 mt-3">
-                A imagem de capa aparecerá nos cards de listagem e no topo do artigo.
+                Ou envie uma imagem para preencher automaticamente o campo de URL.
               </p>
             </div>
 
@@ -397,11 +439,13 @@ export function BlogForm() {
               </button>
               <button
                 type="submit"
-                disabled={isLoading}
+                disabled={isLoading || isCoverUploading}
                 className="flex items-center space-x-2 px-6 py-3 bg-blue-600 text-white rounded-lg hover:bg-blue-700 transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
               >
                 <Save size={20} />
-                <span>{isLoading ? 'Salvando...' : 'Salvar Artigo'}</span>
+                <span>
+                  {isCoverUploading ? 'Enviando capa...' : isLoading ? 'Salvando...' : 'Salvar Artigo'}
+                </span>
               </button>
             </div>
           </form>

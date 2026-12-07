@@ -71,8 +71,12 @@ export function SEOHead({ imovel, title, description, image, url }: SEOHeadProps
       {imovel && (
         <>
           <meta property="og:image:alt" content={`Foto do imóvel: ${imovel.titulo}`} />
-          <meta property="product:price:amount" content={imovel.valor.toString()} />
-          <meta property="product:price:currency" content="BRL" />
+          {!imovel.valor_venda_na && (
+            <>
+              <meta property="product:price:amount" content={imovel.valor.toString()} />
+              <meta property="product:price:currency" content="BRL" />
+            </>
+          )}
           <meta property="place:location:latitude" content={imovel.latitude || ''} />
           <meta property="place:location:longitude" content={imovel.longitude || ''} />
         </>
@@ -91,8 +95,12 @@ export function SEOHead({ imovel, title, description, image, url }: SEOHeadProps
           <meta name="geo.region" content={`BR-${imovel.estado}`} />
           <meta name="geo.placename" content={`${imovel.cidade}, ${imovel.estado}`} />
           <meta name="ICBM" content="" />
-          <meta property="product:price:amount" content={imovel.valor.toString()} />
-          <meta property="product:price:currency" content="BRL" />
+          {!imovel.valor_venda_na && (
+            <>
+              <meta property="product:price:amount" content={imovel.valor.toString()} />
+              <meta property="product:price:currency" content="BRL" />
+            </>
+          )}
         </>
       )}
       
@@ -164,8 +172,12 @@ export function generatePropertySchema(imovel: Imovel, url: string) {
     "image": [imovel.capa, ...imovel.fotos.map(foto => foto.url)],
     "offers": {
       "@type": "Offer",
-      "price": imovel.valor,
-      "priceCurrency": "BRL",
+      ...(!imovel.valor_venda_na ? {
+        "price": imovel.valor,
+        "priceCurrency": "BRL"
+      } : {
+        "description": "Preço sob consulta"
+      }),
       "availability": "https://schema.org/InStock",
       "seller": {
         "@type": "Organization",

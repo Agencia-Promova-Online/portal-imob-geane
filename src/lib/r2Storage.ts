@@ -36,7 +36,8 @@ interface OptimizedUploadResult extends UploadResult {
   optimizedFile: File;
 }
 
-const EDGE_FUNCTION_TIMEOUT_MS = 90000; // 90s (cold start + upload podem demorar)
+const EDGE_FUNCTION_TIMEOUT_MS = 45000;
+const R2_DIRECT_UPLOAD_TIMEOUT_MS = 45000;
 
 // Wrapper de fetch com timeout via AbortController. Evita que o upload
 // fique pendurado indefinidamente quando a Edge Function trava ou demora.
@@ -227,15 +228,28 @@ class R2StorageService {
       : file.name.split('.').pop() || 'jpg';
     const filename = this.generateFilename(file.name, folder, extension);
 
-    await this.client.send(
-      new PutObjectCommand({
-        Bucket: R2_BUCKET_NAME,
-        Key: filename,
-        Body: await file.arrayBuffer(),
-        ContentType: file.type,
-        CacheControl: 'public, max-age=31536000, immutable',
-      })
-    );
+    const controller = new AbortController();
+    const timer = window.setTimeout(() => controller.abort(), R2_DIRECT_UPLOAD_TIMEOUT_MS);
+
+    try {
+      await this.client.send(
+        new PutObjectCommand({
+          Bucket: R2_BUCKET_NAME,
+          Key: filename,
+          Body: await file.arrayBuffer(),
+          ContentType: file.type,
+          CacheControl: 'public, max-age=31536000, immutable',
+        }),
+        { abortSignal: controller.signal }
+      );
+    } catch (error) {
+      if (controller.signal.aborted) {
+        throw new Error('Tempo limite excedido ao enviar a imagem diretamente para o R2.');
+      }
+      throw error;
+    } finally {
+      window.clearTimeout(timer);
+    }
 
     return {
       url: `${R2_PUBLIC_URL}/${filename}`,

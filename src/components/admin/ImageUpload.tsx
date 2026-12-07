@@ -8,6 +8,7 @@ interface ImageUploadProps {
   coverImageId: string;
   onImagesChange: (images: ImageFile[]) => void;
   onCoverChange: (imageId: string) => void;
+  onUploadStatusChange?: (isUploading: boolean) => void;
   maxImages?: number;
 }
 
@@ -24,6 +25,7 @@ export function ImageUpload({
   coverImageId,
   onImagesChange,
   onCoverChange,
+  onUploadStatusChange,
   maxImages = 10
 }: ImageUploadProps) {
   const [isDragging, setIsDragging] = useState(false);
@@ -62,6 +64,7 @@ export function ImageUpload({
     }
 
     setIsUploading(true);
+    onUploadStatusChange?.(true);
     setUploadError(null);
 
     const fileArray = Array.from(files);
@@ -93,13 +96,13 @@ export function ImageUpload({
         { fileId, filename: file.name, progress: 0, status: 'uploading' }
       ]);
 
+      let uploadAnimInterval: number | undefined;
+
       try {
         updateProgress(fileId, { progress: 10 });
 
         // Quando a compressão terminar (75%), começamos a animar a barra
         // até ~88% para indicar que o upload para o storage está em andamento.
-        let uploadAnimInterval: number | undefined;
-
         const result = await R2StorageService.uploadOptimizedImage(file, 'imoveis', {
           onProgress: (progress) => {
             updateProgress(fileId, { progress: Math.min(75, 10 + Math.round(progress * 0.65)) });
@@ -118,10 +121,6 @@ export function ImageUpload({
           compressedSize: result.size,
           type: result.type
         });
-
-        if (uploadAnimInterval !== undefined) {
-          window.clearInterval(uploadAnimInterval);
-        }
 
         const imageFile: ImageFile = {
           id: result.filename,
@@ -152,6 +151,10 @@ export function ImageUpload({
           error: errorMessage
         });
         setUploadError(`Erro ao fazer upload de ${file.name}: ${errorMessage}`);
+      } finally {
+        if (uploadAnimInterval !== undefined) {
+          window.clearInterval(uploadAnimInterval);
+        }
       }
     }
 
@@ -167,6 +170,7 @@ export function ImageUpload({
     }
 
     setIsUploading(false);
+    onUploadStatusChange?.(false);
   };
 
   const validateFile = (file: File): boolean => {

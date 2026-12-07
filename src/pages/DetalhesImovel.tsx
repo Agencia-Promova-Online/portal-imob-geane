@@ -12,6 +12,7 @@ import { useImoveis } from '../hooks/useImoveis';
 import { Imovel } from '../data/mockData';
 import { extractIdFromSlug } from '../utils/slugUtils';
 import { extractGoogleMapsUrl, extractYouTubeUrl } from '../utils/embedUtils';
+import { formatCurrency, formatSalePrice } from '../utils/propertyDisplay';
 
 export function DetalhesImovel() {
   const { theme } = useTheme();
@@ -143,14 +144,6 @@ export function DetalhesImovel() {
     );
   }
 
-  const formatPrice = (price: number) => {
-    return new Intl.NumberFormat('pt-BR', {
-      style: 'currency',
-      currency: 'BRL',
-      minimumFractionDigits: 0,
-    }).format(price);
-  };
-
   const capitalizeType = (type: string) => {
     const types: { [key: string]: string } = {
       apartamento: 'Apartamento',
@@ -168,6 +161,7 @@ export function DetalhesImovel() {
   // Gerar URL atual para SEO
   const currentUrl = window.location.href;
   const propertySchema = generatePropertySchema(imovel, currentUrl);
+  const areaTotal = imovel.area_total ?? imovel.metros_quadrados;
   const normalizedVideoUrl = extractYouTubeUrl(imovel.link_video || '');
   const normalizedMapUrl = extractGoogleMapsUrl(imovel.link_localizacao || '');
   const rawWhatsappPhone = (theme.contactInfo.phone || '').replace(/\D/g, '');
@@ -177,7 +171,7 @@ export function DetalhesImovel() {
       'Olá! Tenho interesse neste imóvel.',
       '',
       `Imóvel: ${imovel.titulo}`,
-      `Valor: ${formatPrice(imovel.valor)}`,
+      `Valor: ${formatSalePrice(imovel)}`,
       `Localização: ${imovel.bairro}, ${imovel.cidade} - ${imovel.estado}`,
       `Link: ${currentUrl}`
     ].join('\n')
@@ -188,7 +182,7 @@ export function DetalhesImovel() {
   const handleShare = async () => {
     const shareData = {
       title: imovel.titulo,
-      text: `Confira este imóvel: ${imovel.titulo} - ${formatPrice(imovel.valor)}`,
+      text: `Confira este imóvel: ${imovel.titulo} - ${formatSalePrice(imovel)}`,
       url: currentUrl
     };
 
@@ -274,7 +268,7 @@ export function DetalhesImovel() {
                     {capitalizeType(imovel.tipo)}
                   </span>
                   <div className="text-3xl font-bold text-green-600">
-                    {formatPrice(imovel.valor)}
+                    {formatSalePrice(imovel)}
                   </div>
                 </div>
 
@@ -299,7 +293,7 @@ export function DetalhesImovel() {
                   </div>
                   <div className="text-right mt-4 lg:mt-0">
                     <div className="text-3xl font-bold text-green-600">
-                      {formatPrice(imovel.valor)}
+                      {formatSalePrice(imovel)}
                     </div>
                   </div>
                 </div>
@@ -307,12 +301,15 @@ export function DetalhesImovel() {
 
               {/* Características */}
               <div className="grid grid-cols-2 md:grid-cols-4 gap-4 mb-6 p-4 bg-gray-50 rounded-lg">
-                {imovel.campos_visiveis?.metros_quadrados && imovel.metros_quadrados > 0 && (
+                {imovel.campos_visiveis?.metros_quadrados && (imovel.area_privativa || areaTotal) && (
                   <div className="text-center">
                     <div className="flex items-center justify-center w-12 h-12 bg-blue-100 rounded-full mx-auto mb-2">
                       <Square className="text-blue-600" size={20} />
                     </div>
-                    <div className="text-lg font-semibold text-gray-900">{imovel.metros_quadrados}{imovel.unidade_area || 'm²'}</div>
+                    <div className="text-lg font-semibold text-gray-900">
+                      {imovel.area_privativa ? `${imovel.area_privativa} priv. · ` : ''}
+                      {areaTotal}{imovel.unidade_area || 'm²'} total
+                    </div>
                     <div className="text-sm text-gray-600">Área</div>
                   </div>
                 )}
@@ -390,9 +387,36 @@ export function DetalhesImovel() {
                 </div>
                 <div className="flex justify-between">
                   <span className="text-gray-600">Área:</span>
-                  <span className="font-semibold">{imovel.campos_visiveis?.metros_quadrados ? `${imovel.metros_quadrados}${imovel.unidade_area || 'm²'}` : 'N/A'}</span>
-        
+                  <span className="font-semibold">
+                    {imovel.campos_visiveis?.metros_quadrados
+                      ? `${imovel.area_privativa ? `${imovel.area_privativa} priv. · ` : ''}${areaTotal}${imovel.unidade_area || 'm²'} total`
+                      : 'N/A'}
+                  </span>
                 </div>
+                {(imovel.valor_aluguel_na || imovel.valor_aluguel != null) && (
+                  <div className="flex justify-between">
+                    <span className="text-gray-600">Aluguel:</span>
+                    <span className="font-semibold">
+                      {imovel.valor_aluguel_na ? 'N/A' : formatCurrency(imovel.valor_aluguel || 0)}
+                    </span>
+                  </div>
+                )}
+                {(imovel.condominio_na || imovel.condominio != null) && (
+                  <div className="flex justify-between">
+                    <span className="text-gray-600">Condomínio:</span>
+                    <span className="font-semibold">
+                      {imovel.condominio_na ? 'N/A' : formatCurrency(imovel.condominio || 0)}
+                    </span>
+                  </div>
+                )}
+                {(imovel.iptu_na || imovel.iptu != null) && (
+                  <div className="flex justify-between">
+                    <span className="text-gray-600">IPTU:</span>
+                    <span className="font-semibold">
+                      {imovel.iptu_na ? 'N/A' : formatCurrency(imovel.iptu || 0)}
+                    </span>
+                  </div>
+                )}
                 {imovel.campos_visiveis?.quartos && (
                 <div className="flex justify-between">
                   <span className="text-gray-600">Quartos:</span>
@@ -426,9 +450,9 @@ export function DetalhesImovel() {
 
               <div className="border-t pt-4">
                 <div className="text-center">
-                  <span className="text-sm text-gray-600 block mb-1">Valor do Imóvel</span>
+                  <span className="text-sm text-gray-600 block mb-1">Valor de venda</span>
                   <span className="text-3xl font-bold text-green-600">
-                    {formatPrice(imovel.valor)}
+                    {formatSalePrice(imovel)}
                   </span>
                 </div>
               </div>
@@ -451,7 +475,7 @@ export function DetalhesImovel() {
                   <div className="text-xs font-semibold uppercase tracking-[0.16em] text-gray-500">Mensagem automática</div>
                   <div className="mt-3 space-y-2 text-sm text-gray-700">
                     <p><strong>Imóvel:</strong> {imovel.titulo}</p>
-                    <p><strong>Valor:</strong> {formatPrice(imovel.valor)}</p>
+                    <p><strong>Valor:</strong> {formatSalePrice(imovel)}</p>
                     <p><strong>Localização:</strong> {imovel.bairro}, {imovel.cidade} - {imovel.estado}</p>
                   </div>
                 </div>

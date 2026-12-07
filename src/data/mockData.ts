@@ -6,6 +6,9 @@ export interface Imovel {
   metros_quadrados: number;
   unidade_area: 'm²' | 'ha';
   valor: number;
+  valor_venda_na?: boolean;
+  valor_aluguel?: number | null;
+  valor_aluguel_na?: boolean;
   quartos: number;
   banheiros: number;
   garagem: number;
@@ -20,8 +23,10 @@ export interface Imovel {
   mobiliado?: boolean;
   aceita_financiamento?: boolean;
   aceita_fgts?: boolean;
-  iptu?: number;
-  condominio?: number;
+  iptu?: number | null;
+  iptu_na?: boolean;
+  condominio?: number | null;
+  condominio_na?: boolean;
   caracteristicas?: string[];
   comodidades?: string[];
   area_privativa?: number;

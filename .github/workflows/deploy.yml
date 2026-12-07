@@ -22,6 +22,15 @@ jobs:
       - name: 📦 Install dependencies
         run: npm ci
 
+      # Gera public/sitemap.xml com os imóveis e artigos publicados do Supabase.
+      # Precisa rodar antes do build para o Vite copiar o arquivo para dist/.
+      - name: 🗺️ Gerar sitemap.xml
+        env:
+          VITE_SUPABASE_URL: ${{ secrets.VITE_SUPABASE_URL }}
+          VITE_SUPABASE_ANON_KEY: ${{ secrets.VITE_SUPABASE_ANON_KEY }}
+          SITE_URL: https://geanepaulaimobiliaria.com.br
+        run: node scripts/generate-sitemap.mjs
+
       - name: 🛠️ Build Project
         env:
           VITE_SUPABASE_URL: ${{ secrets.VITE_SUPABASE_URL }}

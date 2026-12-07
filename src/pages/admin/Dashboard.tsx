@@ -6,6 +6,7 @@ import { useImoveis } from '../../hooks/useImoveis';
 import { useFilter } from '../../hooks/useFilter';
 import { usePagination } from '../../hooks/usePagination';
 import { createUniqueSlug } from '../../utils/slugUtils';
+import { formatSalePrice } from '../../utils/propertyDisplay';
 import { SitemapGenerator } from '../../components/SitemapGenerator';
 
 export function Dashboard() {
@@ -32,14 +33,6 @@ export function Dashboard() {
       document.title = theme.siteName;
     };
   }, [theme.siteName]);
-
-  const formatPrice = (price: number) => {
-    return new Intl.NumberFormat('pt-BR', {
-      style: 'currency',
-      currency: 'BRL',
-      minimumFractionDigits: 0,
-    }).format(price);
-  };
 
   const capitalizeType = (type: string) => {
     const types: { [key: string]: string } = {
@@ -250,7 +243,7 @@ export function Dashboard() {
                       {imovel.bairro}, {imovel.cidade}
                     </td>
                     <td className="px-6 py-4 whitespace-nowrap text-sm font-medium text-green-600">
-                      {formatPrice(imovel.valor)}
+                      {formatSalePrice(imovel)}
                     </td>
                     <td className="px-6 py-4 whitespace-nowrap text-sm font-medium">
                       <div className="flex space-x-2">
