@@ -25,10 +25,40 @@ interface OptimizeImageOptions {
   onProgress?: (progress: number) => void;
 }
 
+interface OptimizedUploadOptions extends OptimizeImageOptions {
+  // Chamado quando a compressão termina e o upload para o storage começa.
+  onUploadStart?: () => void;
+}
+
 interface OptimizedUploadResult extends UploadResult {
   originalName: string;
   originalSize: number;
   optimizedFile: File;
+}
+
+const EDGE_FUNCTION_TIMEOUT_MS = 90000; // 90s (cold start + upload podem demorar)
+
+// Wrapper de fetch com timeout via AbortController. Evita que o upload
+// fique pendurado indefinidamente quando a Edge Function trava ou demora.
+async function fetchWithTimeout(
+  input: string,
+  init: RequestInit,
+  timeoutMs: number,
+  timeoutMessage: string
+): Promise<Response> {
+  const controller = new AbortController();
+  const timer = window.setTimeout(() => controller.abort(), timeoutMs);
+
+  try {
+    return await fetch(input, { ...init, signal: controller.signal });
+  } catch (error) {
+    if (error instanceof DOMException && error.name === 'AbortError') {
+      throw new Error(timeoutMessage);
+    }
+    throw error;
+  } finally {
+    window.clearTimeout(timer);
+  }
 }
 
 class R2StorageService {
@@ -69,9 +99,39 @@ class R2StorageService {
     return this.isSupabaseConfigured || this.isDirectR2Configured;
   }
 
-  private static shouldFallbackToDirectUpload(error: unknown): boolean {
+  // Quando o R2 direto está configurado, fazemos fallback em QUALQUER erro da
+  // Edge Function (timeout, 500, 404, credenciais ausentes, etc). As credenciais
+  // do R2 direto ficam no client e são independentes das variáveis da Edge Function.
+  private static shouldFallbackToDirectUpload(_error: unknown): boolean {
+    return this.isDirectR2Configured;
+  }
+
+  // Detecta erros de CORS no navegador. Quando o bucket R2 não tem a origem
+  // do site na política CORS, o fetch falha silenciosamente com "Failed to fetch".
+  private static isCorsError(error: unknown): boolean {
     const message = error instanceof Error ? error.message.toLowerCase() : String(error).toLowerCase();
-    return message.includes('failed to fetch') || message.includes('cors') || message.includes('networkerror');
+    return message.includes('failed to fetch') || message.includes('networkerror');
+  }
+
+  private static buildUserFacingError(context: string, error: unknown, isDirectUpload: boolean): Error {
+    const originalMessage = error instanceof Error ? error.message : String(error);
+
+    if (this.isCorsError(error) && isDirectUpload) {
+      return new Error(
+        `${context}: o upload direto para o R2 foi bloqueado por CORS. ` +
+        `Adicione a origem "${window.location.origin}" na política CORS do bucket Cloudflare R2 ` +
+        `(métodos: GET, PUT, POST, DELETE, HEAD; headers: *). Erro original: ${originalMessage}`
+      );
+    }
+
+    if (this.isCorsError(error)) {
+      return new Error(
+        `${context}: falha de rede/CORS. Verifique se a Edge Function "r2-media" está deployada ` +
+        `e se a origem do site está permitida. Erro original: ${originalMessage}`
+      );
+    }
+
+    return new Error(`${context}: ${originalMessage}`);
   }
 
   private static async getAuthenticatedHeaders(contentType?: string): Promise<Record<string, string>> {
@@ -121,11 +181,16 @@ class R2StorageService {
     formData.append('folder', folder);
 
     const headers = await this.getAuthenticatedHeaders();
-    const response = await fetch(`${SUPABASE_URL}/functions/v1/${R2_MEDIA_FUNCTION}`, {
-      method: 'POST',
-      headers,
-      body: formData,
-    });
+    const response = await fetchWithTimeout(
+      `${SUPABASE_URL}/functions/v1/${R2_MEDIA_FUNCTION}`,
+      {
+        method: 'POST',
+        headers,
+        body: formData,
+      },
+      EDGE_FUNCTION_TIMEOUT_MS,
+      'Tempo limite excedido ao enviar a imagem para o servidor. Tente novamente.'
+    );
 
     return this.parseFunctionResponse<UploadResult>(response);
   }
@@ -135,14 +200,19 @@ class R2StorageService {
       throw new Error('Supabase não configurado para excluir arquivos.');
     }
 
-    const response = await fetch(`${SUPABASE_URL}/functions/v1/${R2_MEDIA_FUNCTION}`, {
-      method: 'POST',
-      headers: await this.getAuthenticatedHeaders('application/json'),
-      body: JSON.stringify({
-        action: 'delete',
-        filename,
-      }),
-    });
+    const response = await fetchWithTimeout(
+      `${SUPABASE_URL}/functions/v1/${R2_MEDIA_FUNCTION}`,
+      {
+        method: 'POST',
+        headers: await this.getAuthenticatedHeaders('application/json'),
+        body: JSON.stringify({
+          action: 'delete',
+          filename,
+        }),
+      },
+      EDGE_FUNCTION_TIMEOUT_MS,
+      'Tempo limite excedido ao excluir a imagem.'
+    );
 
     await this.parseFunctionResponse<{ success: boolean }>(response);
   }
@@ -297,9 +367,11 @@ class R2StorageService {
   static async uploadOptimizedImage(
     file: File,
     folder = 'imoveis',
-    options: OptimizeImageOptions = {}
+    options: OptimizedUploadOptions = {}
   ): Promise<OptimizedUploadResult> {
     const optimizedFile = await this.optimizeImage(file, options);
+    // Compressão concluída. Avisa o caller para atualizar o progresso (upload vai começar).
+    options.onUploadStart?.();
     const uploadResult = await this.uploadFile(optimizedFile, folder);
 
     return {
@@ -352,20 +424,29 @@ class R2StorageService {
       return result;
     } catch (error) {
       const anyErr = error as any;
+      console.error('[R2Storage] Erro no upload principal:', anyErr?.message || error);
       this.reportDebug('B', 'r2:upload:error', {
         name: anyErr?.name || null,
         message: anyErr?.message || null
       });
-      if (this.isDirectR2Configured && this.isSupabaseConfigured && this.shouldFallbackToDirectUpload(error)) {
-        const fallbackResult = await this.uploadDirectToR2(file, folder);
-        this.reportDebug('E', 'r2:upload:fallback_direct_success', {
-          filename: fallbackResult.filename,
-          url: fallbackResult.url
-        });
-        return fallbackResult;
+
+      if (this.isDirectR2Configured && this.shouldFallbackToDirectUpload(error)) {
+        console.warn('[R2Storage] Tentando fallback para upload direto no R2...');
+        try {
+          const fallbackResult = await this.uploadDirectToR2(file, folder);
+          this.reportDebug('E', 'r2:upload:fallback_direct_success', {
+            filename: fallbackResult.filename,
+            url: fallbackResult.url
+          });
+          console.log('[R2Storage] Upload via fallback (R2 direto) realizado:', fallbackResult.url);
+          return fallbackResult;
+        } catch (fallbackError) {
+          console.error('[R2Storage] Fallback para R2 direto também falhou:', fallbackError);
+          throw this.buildUserFacingError('Falha ao fazer upload da imagem', fallbackError, true);
+        }
       }
-      console.error('[R2Storage] Erro ao fazer upload:', error);
-      throw new Error(`Falha ao fazer upload da imagem: ${(error as Error).message}`);
+
+      throw this.buildUserFacingError('Falha ao fazer upload da imagem', error, false);
     }
   }
 
@@ -385,13 +466,20 @@ class R2StorageService {
       await this.deleteDirectFromR2(filename);
       console.log('[R2Storage] Arquivo deletado via R2 direto:', filename);
     } catch (error) {
-      if (this.isDirectR2Configured && this.isSupabaseConfigured && this.shouldFallbackToDirectUpload(error)) {
-        await this.deleteDirectFromR2(filename);
-        this.reportDebug('E', 'r2:delete:fallback_direct_success', { filename });
-        return;
+      console.error('[R2Storage] Erro na exclusão principal:', (error as Error)?.message || error);
+      if (this.isDirectR2Configured && this.shouldFallbackToDirectUpload(error)) {
+        console.warn('[R2Storage] Tentando fallback para exclusão direta no R2...');
+        try {
+          await this.deleteDirectFromR2(filename);
+          this.reportDebug('E', 'r2:delete:fallback_direct_success', { filename });
+          console.log('[R2Storage] Arquivo deletado via fallback (R2 direto):', filename);
+          return;
+        } catch (fallbackError) {
+          console.error('[R2Storage] Fallback para exclusão direta também falhou:', fallbackError);
+          throw this.buildUserFacingError('Falha ao excluir a imagem', fallbackError, true);
+        }
       }
-      console.error('[R2Storage] Erro ao deletar arquivo:', error);
-      throw error;
+      throw this.buildUserFacingError('Falha ao excluir a imagem', error, false);
     }
   }
 
@@ -407,4 +495,4 @@ class R2StorageService {
 
 export default R2StorageService;
 export { R2StorageService };
-export type { UploadResult, OptimizeImageOptions, OptimizedUploadResult };
+export type { UploadResult, OptimizeImageOptions, OptimizedUploadOptions, OptimizedUploadResult };

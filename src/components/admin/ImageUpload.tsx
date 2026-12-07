@@ -96,9 +96,20 @@ export function ImageUpload({
       try {
         updateProgress(fileId, { progress: 10 });
 
+        // Quando a compressão terminar (75%), começamos a animar a barra
+        // até ~88% para indicar que o upload para o storage está em andamento.
+        let uploadAnimInterval: number | undefined;
+
         const result = await R2StorageService.uploadOptimizedImage(file, 'imoveis', {
           onProgress: (progress) => {
             updateProgress(fileId, { progress: Math.min(75, 10 + Math.round(progress * 0.65)) });
+          },
+          onUploadStart: () => {
+            let p = 75;
+            uploadAnimInterval = window.setInterval(() => {
+              p = Math.min(88, p + 2);
+              updateProgress(fileId, { progress: p });
+            }, 400);
           }
         });
         reportDebug('C', 'image-upload:file:compressed', {
@@ -108,15 +119,9 @@ export function ImageUpload({
           type: result.type
         });
 
-        updateProgress(fileId, { progress: 90 });
-
-        reportDebug('C', 'image-upload:file:uploaded', {
-          fileId,
-          filename: result.filename,
-          url: result.url,
-          size: result.size,
-          type: result.type
-        });
+        if (uploadAnimInterval !== undefined) {
+          window.clearInterval(uploadAnimInterval);
+        }
 
         const imageFile: ImageFile = {
           id: result.filename,
@@ -141,11 +146,12 @@ export function ImageUpload({
           name: file.name,
           error: error instanceof Error ? error.message : 'unknown'
         });
+        const errorMessage = error instanceof Error ? error.message : 'Erro desconhecido';
         updateProgress(fileId, {
           status: 'error',
-          error: (error as Error).message
+          error: errorMessage
         });
-        setUploadError(`Erro ao fazer upload de ${file.name}`);
+        setUploadError(`Erro ao fazer upload de ${file.name}: ${errorMessage}`);
       }
     }
 
