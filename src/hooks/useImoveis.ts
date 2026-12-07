@@ -422,9 +422,17 @@ export function useImoveis() {
           order_index: index
         }));
 
-        const { error: imagensError } = await supabase
+        // A inserção das imagens também precisa de timeout: sem ele, uma resposta
+        // que nunca chega deixa o botão "Salvar" travado indefinidamente.
+        const insertImagesPromise = supabase
           .from('imovel_images')
           .insert(imagensParaInserir);
+
+        const { error: imagensError } = await withTimeout(
+          insertImagesPromise,
+          SUPABASE_MUTATION_TIMEOUT_MS,
+          'Tempo limite ao cadastrar as imagens do imóvel (Supabase). Tente novamente.'
+        );
 
         if (imagensError) {
           reportDebug('E', 'use-imoveis:add:insert_images:error', {
@@ -433,12 +441,27 @@ export function useImoveis() {
             details: (imagensError as any)?.details || null
           });
           console.error('useImoveis - Erro ao inserir imagens:', imagensError);
-          // Não falhar por causa das imagens, apenas logar o erro
-        } else {
-          reportDebug('D', 'use-imoveis:add:insert_images:success', {
-            count: imovelData.fotos.length
-          });
+          // As fotos são obrigatórias. Se falharem, removemos o imóvel recém-criado
+          // para não deixar um registro sem imagens e propagamos o erro ao usuário.
+          try {
+            await withTimeout(
+              supabase.from('imoveis').delete().eq('id', imovelInserido.id),
+              SUPABASE_MUTATION_TIMEOUT_MS,
+              'Tempo limite ao desfazer o cadastro do imóvel (Supabase).'
+            );
+          } catch (rollbackError) {
+            console.error('useImoveis - Falha ao desfazer cadastro do imóvel:', rollbackError);
+          }
+          throw new Error(
+            `Não foi possível cadastrar as imagens do imóvel: ${
+              (imagensError as any)?.message || 'erro desconhecido'
+            }`
+          );
         }
+
+        reportDebug('D', 'use-imoveis:add:insert_images:success', {
+          count: imovelData.fotos.length
+        });
       }
 
       // Recarregar primeira página após inserção
@@ -564,10 +587,14 @@ export function useImoveis() {
           id,
           count: fotos.length
         });
-        await supabase
-          .from('imovel_images')
-          .delete()
-          .eq('imovel_id', id);
+        await withTimeout(
+          supabase
+            .from('imovel_images')
+            .delete()
+            .eq('imovel_id', id),
+          SUPABASE_MUTATION_TIMEOUT_MS,
+          'Tempo limite ao remover as imagens antigas do imóvel (Supabase). Tente novamente.'
+        );
 
         // Inserir novas imagens
         const imagensParaInserir = fotos.map((foto, index) => ({
@@ -581,9 +608,15 @@ export function useImoveis() {
           order_index: index
         }));
 
-        const { error: imagensError } = await supabase
+        const updateImagesPromise = supabase
           .from('imovel_images')
           .insert(imagensParaInserir);
+
+        const { error: imagensError } = await withTimeout(
+          updateImagesPromise,
+          SUPABASE_MUTATION_TIMEOUT_MS,
+          'Tempo limite ao atualizar as imagens do imóvel (Supabase). Tente novamente.'
+        );
 
         if (imagensError) {
           reportDebug('E', 'use-imoveis:update:images_insert:error', {
@@ -593,12 +626,17 @@ export function useImoveis() {
             details: (imagensError as any)?.details || null
           });
           console.error('useImoveis - Erro ao atualizar imagens:', imagensError);
-        } else {
-          reportDebug('D', 'use-imoveis:update:images_insert:success', {
-            id,
-            count: fotos.length
-          });
+          throw new Error(
+            `Não foi possível atualizar as imagens do imóvel: ${
+              (imagensError as any)?.message || 'erro desconhecido'
+            }`
+          );
         }
+
+        reportDebug('D', 'use-imoveis:update:images_insert:success', {
+          id,
+          count: fotos.length
+        });
       }
 
       // Limpar cache e recarregar primeira página após edição
