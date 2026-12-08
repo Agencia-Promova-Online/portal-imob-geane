@@ -258,6 +258,7 @@ export function Home() {
 
   const localAddress = theme.contactInfo.address?.trim() || 'Vilhena - RO';
   const mapQuery = encodeURIComponent(localAddress.includes('Vilhena') ? localAddress : 'Vilhena RO imobiliária');
+  const mapsEmbedUrl = theme.contactInfo.mapsEmbedUrl?.trim();
   const primaryGradient = `linear-gradient(135deg, ${theme.primaryColor}, ${theme.secondaryColor})`;
   const darkGradient = `linear-gradient(135deg, ${theme.secondaryColor}, ${theme.primaryColor})`;
 
@@ -551,7 +552,7 @@ export function Home() {
 
             <div className="overflow-hidden rounded-[34px] border border-gray-200/80 bg-white" data-aos="fade-left">
               <iframe
-                src={`https://www.google.com/maps?q=${mapQuery}&output=embed`}
+                src={mapsEmbedUrl || `https://www.google.com/maps?q=${mapQuery}&output=embed`}
                 title="Mapa da imobiliária em Vilhena - RO"
                 className="h-[460px] w-full"
                 loading="lazy"

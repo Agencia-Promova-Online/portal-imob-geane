@@ -9,6 +9,7 @@ import {
   MapPin,
   Scale,
   Sparkles,
+  Star,
   Target,
   Users
 } from 'lucide-react';
@@ -45,6 +46,8 @@ const valores = [
 
 export function SobreNos() {
   const { theme } = useTheme();
+
+  const googleReviewUrl = theme.contactInfo.googleReviewUrl?.trim();
 
   const primaryGradient = `linear-gradient(135deg, ${theme.primaryColor}, ${theme.secondaryColor})`;
   const heroGradient = `linear-gradient(135deg, ${theme.secondaryColor} 0%, ${theme.primaryColor} 100%)`;
@@ -274,6 +277,20 @@ export function SobreNos() {
                   Falar com um corretor
                 </Link>
               </div>
+
+              {googleReviewUrl && (
+                <div className="mt-6 flex justify-center">
+                  <a
+                    href={googleReviewUrl}
+                    target="_blank"
+                    rel="noreferrer"
+                    className="inline-flex items-center gap-3 rounded-full border border-white/25 bg-white/10 px-6 py-3 text-sm font-semibold text-white backdrop-blur-md transition-colors duration-300 hover:bg-white/20"
+                  >
+                    <Star size={16} className="text-[#FBBC04]" fill="#FBBC04" />
+                    Avaliar a Geane Paula no Google
+                  </a>
+                </div>
+              )}
             </div>
           </div>
         </div>

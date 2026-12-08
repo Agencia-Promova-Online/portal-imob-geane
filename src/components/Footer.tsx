@@ -1,5 +1,5 @@
 import React from 'react';
-import { Building2, Phone, Mail, MapPin, Settings, Briefcase, MessageCircle, Facebook, Instagram } from 'lucide-react';
+import { Building2, Phone, Mail, MapPin, Settings, Briefcase, MessageCircle, Facebook, Instagram, Star } from 'lucide-react';
 import { Link } from 'react-router-dom';
 import { useTheme } from '../contexts/ThemeContext';
 
@@ -11,6 +11,7 @@ export function Footer() {
   const whatsappHref = rawWhatsappPhone ? `https://wa.me/${whatsappPhone}` : '#';
   const facebookHref = theme.contactInfo.facebook || '#';
   const instagramHref = theme.contactInfo.instagram || '#';
+  const googleReviewUrl = (theme.contactInfo.googleReviewUrl || '').trim();
 
   const socialButtons = [
     {
@@ -71,6 +72,18 @@ export function Footer() {
                     </a>
                   );
                 })}
+
+                {googleReviewUrl && (
+                  <a
+                    href={googleReviewUrl}
+                    target="_blank"
+                    rel="noreferrer"
+                    className="inline-flex items-center gap-2 rounded-full bg-white px-4 py-3 text-sm font-semibold text-gray-900 shadow-[0_14px_35px_rgba(15,23,42,0.18)] transition-transform hover:scale-[1.02]"
+                  >
+                    <Star size={17} className="text-[#FBBC04]" fill="#FBBC04" />
+                    <span>Avaliar no Google</span>
+                  </a>
+                )}
               </div>
             </div>
 

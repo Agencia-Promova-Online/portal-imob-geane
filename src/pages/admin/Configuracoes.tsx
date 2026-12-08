@@ -94,7 +94,9 @@ export function Configuracoes() {
       razaoSocial: theme.contactInfo.razaoSocial,
       creci: theme.contactInfo.creci,
       facebook: theme.contactInfo.facebook || '',
-      instagram: theme.contactInfo.instagram || ''
+      instagram: theme.contactInfo.instagram || '',
+      mapsEmbedUrl: theme.contactInfo.mapsEmbedUrl || '',
+      googleReviewUrl: theme.contactInfo.googleReviewUrl || ''
     },
     contactFormFields: theme.contactFormFields,
     heroBanners: theme.heroBanners
@@ -1182,6 +1184,52 @@ export function Configuracoes() {
                   className="w-full p-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500"
                   placeholder="https://instagram.com/suaempresa"
                 />
+              </div>
+
+              <div className="md:col-span-2">
+                <div className="rounded-2xl border border-gray-200 bg-gray-50 p-5">
+                  <div className="mb-4 flex items-center gap-2">
+                    <MapPin className="text-blue-600" size={18} />
+                    <h3 className="text-sm font-semibold text-gray-900">Google Maps</h3>
+                  </div>
+
+                  <div className="space-y-5">
+                    <div>
+                      <label className="block text-sm font-medium text-gray-700 mb-2">
+                        Link de incorporação do Google Maps
+                      </label>
+                      <input
+                        type="url"
+                        name="contactInfo.mapsEmbedUrl"
+                        value={formData.contactInfo.mapsEmbedUrl}
+                        onChange={handleChange}
+                        className="w-full p-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500"
+                        placeholder="https://www.google.com/maps/embed?pb=..."
+                      />
+                      <p className="text-sm text-gray-500 mt-1">
+                        Cole o link do iframe gerado em "Compartilhar &gt; Incorporar um mapa". Ele é exibido na seção
+                        "Localização e contato" da Home. Se ficar vazio, o site usa o endereço cadastrado acima.
+                      </p>
+                    </div>
+
+                    <div>
+                      <label className="block text-sm font-medium text-gray-700 mb-2">
+                        Link de avaliação no Google
+                      </label>
+                      <input
+                        type="url"
+                        name="contactInfo.googleReviewUrl"
+                        value={formData.contactInfo.googleReviewUrl}
+                        onChange={handleChange}
+                        className="w-full p-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500"
+                        placeholder="https://g.page/r/.../review"
+                      />
+                      <p className="text-sm text-gray-500 mt-1">
+                        Link para o cliente avaliar a empresa no Google. Exibido como botão no rodapé do site e na página Sobre Nós.
+                      </p>
+                    </div>
+                  </div>
+                </div>
               </div>
             </div>
           </div>

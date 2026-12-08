@@ -32,6 +32,8 @@ export interface ThemeConfig {
     creci: string;
     facebook: string;
     instagram: string;
+    mapsEmbedUrl: string;
+    googleReviewUrl: string;
   };
   contactFormFields: ContactCustomFieldConfig[];
   heroBanners: HeroBannerConfig[];
@@ -62,7 +64,9 @@ const defaultTheme: ThemeConfig = {
     razaoSocial: 'ImóvelPro Ltda',
     creci: '',
     facebook: '',
-    instagram: ''
+    instagram: '',
+    mapsEmbedUrl: '',
+    googleReviewUrl: ''
   },
   contactFormFields: [],
   heroBanners: []
