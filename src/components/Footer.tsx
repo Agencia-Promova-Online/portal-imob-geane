@@ -80,6 +80,7 @@ export function Footer() {
                 <li><Link to="/" className="transition-colors hover:text-white">Início</Link></li>
                 <li><Link to="/imoveis" className="transition-colors hover:text-white">Imóveis</Link></li>
                 <li><Link to="/blog" className="transition-colors hover:text-white">Blog</Link></li>
+                <li><Link to="/sobre-nos" className="transition-colors hover:text-white">Sobre Nós</Link></li>
                 <li><Link to="/contato" className="transition-colors hover:text-white">Contato</Link></li>
               </ul>
             </div>

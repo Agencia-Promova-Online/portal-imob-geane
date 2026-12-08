@@ -404,12 +404,15 @@ export function Home() {
               </div>
 
               <div className="mt-8 flex justify-center lg:justify-start">
-                <button
-                  type="button"
-                  className="rounded-full px-7 py-3 text-sm font-bold text-white shadow-[0_16px_40px_rgba(33,71,168,0.24)] transition hover:scale-[1.02] hover:bg-[#18398d] sm:px-9 sm:text-base" style={{ backgroundColor: `${theme.secondaryColor}` }}
-                >
-                  Fazer uma visita pessoalmente!
-                </button>
+               
+                  <Link
+              to="/contato"
+              className="rounded-full px-7 py-3 text-sm font-bold text-white shadow-[0_16px_40px_rgba(33,71,168,0.24)] transition hover:scale-[1.02] hover:bg-[#18398d] sm:px-9 sm:text-base" style={{ backgroundColor: `${theme.secondaryColor}` }}
+            >
+              Fazer uma visita pessoalmente
+             
+            </Link>
+                 
               </div>
             </div>
           </div>

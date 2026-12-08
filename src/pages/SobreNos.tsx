@@ -1,292 +1,283 @@
-import React, { useState } from 'react';
-import { Send, Check, AlertCircle, Building2, Users, Award, Heart } from 'lucide-react';
-import { WebhookService, ContactFormData } from '../services/webhookService';
+import React from 'react';
+import { Link } from 'react-router-dom';
+import AOS from 'aos';
+import {
+  ArrowRight,
+  Award,
+  Eye,
+  HeartHandshake,
+  MapPin,
+  Scale,
+  Sparkles,
+  Target,
+  Users
+} from 'lucide-react';
 import { useTheme } from '../contexts/ThemeContext';
-import { Header } from '../components/Header';
-import { Footer } from '../components/Footer';
-import { CustomContactFields } from '../components/CustomContactFields';
+import fotoGeanePaula from '../assets/foto-geane-paula.png';
+
+const valores = [
+  {
+    titulo: 'Ética e transparência',
+    descricao: 'Relações claras, honestas e pautadas na responsabilidade em cada negócio.',
+    Icone: Scale
+  },
+  {
+    titulo: 'Compromisso com o cliente',
+    descricao: 'Escuta ativa e dedicação para transformar objetivos em realizações concretas.',
+    Icone: HeartHandshake
+  },
+  {
+    titulo: 'Experiência e credibilidade',
+    descricao: 'Mais de 15 anos de história, conhecimento do mercado regional e segurança em cada transação.',
+    Icone: Award
+  },
+  {
+    titulo: 'Trabalho em equipe',
+    descricao: 'União, respeito e colaboração para entregar soluções completas e eficientes.',
+    Icone: Users
+  },
+  {
+    titulo: 'Excelência contínua',
+    descricao: 'Busca constante por melhoria nos processos, no atendimento e nos resultados.',
+    Icone: Sparkles
+  }
+];
 
 export function SobreNos() {
   const { theme } = useTheme();
-  const [formData, setFormData] = useState({
-    nome: '',
-    telefone: '',
-    email: ''
-  });
-  const [customFieldsData, setCustomFieldsData] = useState<Record<string, string>>({});
-  
-  const [isLoading, setIsLoading] = useState(false);
-  const [status, setStatus] = useState<'idle' | 'success' | 'error'>('idle');
 
-  // Atualizar título da página
+  const primaryGradient = `linear-gradient(135deg, ${theme.primaryColor}, ${theme.secondaryColor})`;
+  const heroGradient = `linear-gradient(135deg, ${theme.secondaryColor} 0%, ${theme.primaryColor} 100%)`;
+
+  // Recalcula as animações do AOS ao entrar na página, senão os blocos
+  // permanecem invisíveis até recarregar.
+  React.useEffect(() => {
+    AOS.refresh();
+  }, []);
+
   React.useEffect(() => {
     document.title = `Sobre Nós - ${theme.siteName}`;
-    
+
     return () => {
       document.title = theme.siteName;
     };
   }, [theme.siteName]);
 
-  const handleChange = (e: React.ChangeEvent<HTMLInputElement>) => {
-    const { name, value } = e.target;
-    setFormData(prev => ({
-      ...prev,
-      [name]: value
-    }));
-  };
-
-  const handleSubmit = async (e: React.FormEvent) => {
-    e.preventDefault();
-    setIsLoading(true);
-    setStatus('idle');
-
-    const camposCustomizados = Object.fromEntries(
-      theme.contactFormFields
-        .map((field) => [field.nome, customFieldsData[field.id]?.trim() || ''])
-        .filter(([, value]) => value !== '')
-    );
-
-    const contactData: ContactFormData = {
-      ...formData,
-      imovelId: 'sobre-nos',
-      imovelTitulo: 'Página Sobre Nós',
-      paginaUrl: window.location.href,
-      camposCustomizados
-    };
-
-    try {
-      console.log('Enviando dados do formulário:', contactData);
-      
-      const success = await WebhookService.sendContactForm(contactData, theme.webhookUrl);
-      
-      if (success) {
-        console.log('Formulário enviado com sucesso');
-        setStatus('success');
-        setFormData({
-          nome: '',
-          telefone: '',
-          email: ''
-        });
-        setCustomFieldsData({});
-      } else {
-        setStatus('error');
-      }
-    } catch (error) {
-      setStatus('error');
-    } finally {
-      setIsLoading(false);
-    }
-  };
-
   return (
-    <div className="min-h-screen bg-gray-50">
-      <Header />
-      
-      <main>
-        {/* Hero Section */}
-        <section className="bg-gradient-to-r text-white py-20" style={{paddingTop:"150px", backgroundColor:`${theme.secondaryColor}E9`}}>
-          <div className="container mx-auto px-4 sm:px-6 lg:px-8">
-            <div className="text-center">
-              <h1 className="text-4xl md:text-5xl font-bold mb-6">Sobre Nós</h1>
-              <p className="text-xl md:text-2xl opacity-90 max-w-3xl mx-auto">
-                Conheça nossa história e compromisso em encontrar o imóvel perfeito para você
-              </p>
-            </div>
-          </div>
-        </section>
+    <div className="min-h-screen bg-[#f8fafc] text-gray-900">
 
-        {/* Nossa História */}
-        <section className="py-16">
-          <div className="container mx-auto px-4 sm:px-6 lg:px-8">
-            <div className="grid grid-cols-1 lg:grid-cols-2 gap-12 items-center">
-              <div>
-                <h2 className="text-3xl font-bold text-gray-900 mb-6">Nossa História</h2>
-                <p className="text-gray-600 mb-4 leading-relaxed">
-                  A {theme.siteName} nasceu com o objetivo de revolucionar o mercado imobiliário, 
-                  oferecendo transparência, agilidade e excelência no atendimento. Com anos de 
-                  experiência no setor, nossa equipe especializada está comprometida em realizar 
-                  o sonho da casa própria de nossos clientes.
+      {/* Hero */}
+      <section
+        className="relative overflow-hidden text-white"
+        style={{ paddingTop: '160px', paddingBottom: '96px', background: heroGradient }}
+      >
+        <div className="pointer-events-none absolute -left-24 top-10 h-72 w-72 rounded-full bg-white/10 blur-3xl" />
+        <div className="pointer-events-none absolute bottom-[-5rem] right-[-6rem] h-96 w-96 rounded-full bg-black/10 blur-3xl" />
+
+        <div className="container relative mx-auto px-4 sm:px-6 lg:px-8">
+          <nav className="flex items-center gap-2 text-xs font-medium uppercase tracking-[0.2em] text-white/70" data-aos="fade-up">
+            <Link to="/" className="transition-colors hover:text-white">Início</Link>
+            <span className="text-white/40">/</span>
+            <span className="text-white">Sobre Nós</span>
+          </nav>
+
+          <div className="mt-8 max-w-4xl" data-aos="fade-up" data-aos-delay={80}>
+            <span className="inline-flex items-center gap-2 rounded-full border border-white/20 bg-white/10 px-4 py-2 text-xs font-semibold uppercase tracking-[0.2em] text-white backdrop-blur-md">
+              <MapPin size={14} />
+              Mais de 15 anos em Vilhena - RO
+            </span>
+            <h1 className="mt-6 text-4xl font-black leading-[1.05] sm:text-5xl lg:text-6xl">
+              Imobiliária Geane Paula
+            </h1>
+            <p className="mt-4 max-w-2xl text-lg font-medium text-white/90 sm:text-xl lg:text-2xl">
+              A melhor imobiliária de Vilhena - RO: confiança, proximidade com o cliente e resultados que transformam sonhos em conquistas reais.
+            </p>
+          </div>
+        </div>
+      </section>
+
+      {/* Nossa História + Foto da CEO */}
+      <section className="py-16 sm:py-20 lg:py-24">
+        <div className="container mx-auto px-4 sm:px-6 lg:px-8">
+          <div className="grid items-center gap-12 lg:grid-cols-[1.05fr_0.95fr] lg:gap-16">
+            <div data-aos="fade-right">
+              <div className="text-xs font-semibold uppercase tracking-[0.22em] text-gray-500">Nossa história</div>
+              <h2 className="mt-3 text-3xl font-bold leading-tight text-gray-950 sm:text-4xl">
+                Uma trajetória sólida construída em Vilhena - RO
+              </h2>
+
+              <div className="mt-6 space-y-5 text-base leading-8 text-gray-600">
+                <p>
+                  Com mais de 15 anos de atuação, a Imobiliária Geane Paula construiu uma trajetória sólida em
+                  Vilhena - RO, transformando projetos, investimentos e sonhos de moradia em conquistas reais.
+                  Ao longo de mais de uma década e meia no mercado imobiliário local, a empresa se consolidou
+                  como referência em confiança, proximidade com o cliente e resultados consistentes.
                 </p>
-                <p className="text-gray-600 leading-relaxed">
-                  Acreditamos que cada imóvel tem uma história única e cada cliente merece um 
-                  atendimento personalizado. Por isso, trabalhamos incansavelmente para conectar 
-                  pessoas aos seus lares ideais, sempre com ética e profissionalismo.
+                <p>
+                  Cada etapa da jornada — da busca pelo imóvel ideal à segurança jurídica e ao fechamento do
+                  negócio — é acompanhada de perto por uma equipe preparada para entregar clareza, agilidade e
+                  comprometimento em cada decisão.
                 </p>
               </div>
-              <div className="relative">
-                <img 
-                  src="https://images.unsplash.com/photo-1560518883-ce09059eeffa?ixlib=rb-4.0.3&ixid=M3wxMjA3fDB8MHxwaG90by1wYWdlfHx8fGVufDB8fHx8fA%3D%3D&auto=format&fit=crop&w=1000&q=80" 
-                  alt="Equipe da empresa" 
-                  className="rounded-lg shadow-lg"
+
+              <div className="mt-9 grid gap-6 border-t border-gray-200 pt-8 sm:grid-cols-3">
+                <div>
+                  <div className="text-3xl font-black text-gray-950">+15</div>
+                  <div className="mt-1 text-sm font-semibold uppercase tracking-[0.16em] text-gray-500">Anos de mercado</div>
+                </div>
+                <div>
+                  <div className="text-3xl font-black text-gray-950">100%</div>
+                  <div className="mt-1 text-sm font-semibold uppercase tracking-[0.16em] text-gray-500">Foco no cliente</div>
+                </div>
+                <div>
+                  <div className="text-3xl font-black text-gray-950">Vilhena</div>
+                  <div className="mt-1 text-sm font-semibold uppercase tracking-[0.16em] text-gray-500">Conhecimento local</div>
+                </div>
+              </div>
+            </div>
+
+            <div className="relative mx-auto w-full max-w-[420px]" data-aos="fade-left">
+              <div
+                className="absolute -right-5 -top-5 hidden h-40 w-40 rounded-[36px] sm:block"
+                style={{ background: primaryGradient, opacity: 0.16 }}
+                aria-hidden="true"
+              />
+              <div className="relative overflow-hidden rounded-[36px] border border-white/60 bg-white shadow-[0_30px_90px_rgba(15,23,42,0.20)]">
+                <img
+                  src={fotoGeanePaula}
+                  alt="Geane Paula, corretora CEO da Imobiliária Geane Paula"
+                  className="aspect-[4/5] w-full object-cover"
+                  loading="lazy"
                 />
+                <div className="absolute inset-x-4 bottom-4 rounded-[24px] border border-white/60 bg-white/85 px-5 py-4 backdrop-blur-md">
+                  <div className="text-lg font-bold text-gray-950">Geane Paula</div>
+                  <div className="mt-0.5 text-sm font-semibold" style={{ color: theme.primaryColor }}>
+                    Corretora & CEO
+                  </div>
+                </div>
               </div>
             </div>
           </div>
-        </section>
+        </div>
+      </section>
 
-        {/* Nossos Valores */}
-        <section className="py-16 bg-white">
-          <div className="container mx-auto px-4 sm:px-6 lg:px-8">
-            <div className="text-center mb-12">
-              <h2 className="text-3xl font-bold text-gray-900 mb-4">Nossos Valores</h2>
-              <p className="text-gray-600 max-w-2xl mx-auto">
-                Os princípios que guiam nosso trabalho e definem nossa identidade
+      {/* Foco, Visão e Valores */}
+      <section className="bg-white py-16 sm:py-20 lg:py-24">
+        <div className="container mx-auto px-4 sm:px-6 lg:px-8">
+          <div className="mx-auto max-w-3xl text-center" data-aos="fade-up">
+            <div className="text-xs font-semibold uppercase tracking-[0.22em] text-gray-500">Nossos princípios</div>
+            <h2 className="mt-3 text-3xl font-bold text-gray-950 sm:text-4xl">Foco, Visão e Valores</h2>
+            <p className="mx-auto mt-4 max-w-2xl text-base leading-7 text-gray-600">
+              O que orienta cada decisão e cada negócio que conduzimos ao seu lado.
+            </p>
+          </div>
+
+          <div className="mt-12 grid gap-6 lg:grid-cols-2">
+            <div
+              className="rounded-[32px] border border-gray-200/80 bg-[#f8fafc] p-8 shadow-[0_20px_60px_rgba(15,23,42,0.06)] sm:p-10"
+              data-aos="fade-up"
+            >
+              <div
+                className="flex h-14 w-14 items-center justify-center rounded-2xl"
+                style={{ background: primaryGradient }}
+              >
+                <Target className="h-7 w-7 text-white" />
+              </div>
+              <h3 className="mt-6 text-xl font-bold text-gray-950">Foco</h3>
+              <p className="mt-3 text-base leading-8 text-gray-600">
+                Oferecer um atendimento consultivo e personalizado, conectando pessoas às melhores oportunidades
+                imobiliárias de Vilhena - RO com agilidade, transparência e segurança em todas as etapas da negociação.
               </p>
             </div>
-            
-            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-8">
-              <div className="text-center">
-                <div className="bg-blue-100 w-16 h-16 rounded-full flex items-center justify-center mx-auto mb-4">
-                  <Building2 className="w-8 h-8 text-blue-600" />
-                </div>
-                <h3 className="text-xl font-semibold text-gray-900 mb-2">Excelência</h3>
-                <p className="text-gray-600">
-                  Buscamos sempre a perfeição em cada detalhe do nosso atendimento
-                </p>
+
+            <div
+              className="rounded-[32px] border border-gray-200/80 bg-[#f8fafc] p-8 shadow-[0_20px_60px_rgba(15,23,42,0.06)] sm:p-10"
+              data-aos="fade-up"
+              data-aos-delay={100}
+            >
+              <div
+                className="flex h-14 w-14 items-center justify-center rounded-2xl"
+                style={{ background: primaryGradient }}
+              >
+                <Eye className="h-7 w-7 text-white" />
               </div>
-              
-              <div className="text-center">
-                <div className="bg-green-100 w-16 h-16 rounded-full flex items-center justify-center mx-auto mb-4">
-                  <Users className="w-8 h-8 text-green-600" />
-                </div>
-                <h3 className="text-xl font-semibold text-gray-900 mb-2">Relacionamento</h3>
-                <p className="text-gray-600">
-                  Construímos relacionamentos duradouros baseados na confiança
-                </p>
-              </div>
-              
-              <div className="text-center">
-                <div className="bg-yellow-100 w-16 h-16 rounded-full flex items-center justify-center mx-auto mb-4">
-                  <Award className="w-8 h-8 text-yellow-600" />
-                </div>
-                <h3 className="text-xl font-semibold text-gray-900 mb-2">Transparência</h3>
-                <p className="text-gray-600">
-                  Todas as informações são claras e honestas em nossos negócios
-                </p>
-              </div>
-              
-              <div className="text-center">
-                <div className="bg-red-100 w-16 h-16 rounded-full flex items-center justify-center mx-auto mb-4">
-                  <Heart className="w-8 h-8 text-red-600" />
-                </div>
-                <h3 className="text-xl font-semibold text-gray-900 mb-2">Dedicação</h3>
-                <p className="text-gray-600">
-                  Nos dedicamos integralmente ao sucesso de cada cliente
-                </p>
-              </div>
+              <h3 className="mt-6 text-xl font-bold text-gray-950">Visão</h3>
+              <p className="mt-3 text-base leading-8 text-gray-600">
+                Ser continuamente reconhecida como a imobiliária mais confiável e admirada de Vilhena - RO,
+                destacando-se pela excelência no atendimento, inovação nos processos e geração de negócios de
+                alto valor para clientes e parceiros.
+              </p>
             </div>
           </div>
-        </section>
 
-        {/* Formulário de Contato */}
-        <section className="py-16 bg-gray-50">
-          <div className="container mx-auto px-4 sm:px-6 lg:px-8">
-            <div className="max-w-2xl mx-auto">
-              <div className="text-center mb-8">
-                <h2 className="text-3xl font-bold text-gray-900 mb-4">Solicitar Contato</h2>
-                <p className="text-gray-600">
-                  Tem alguma dúvida ou gostaria de saber mais sobre nossos serviços?
-                  Preencha seus dados e nossa equipe entrará em contato.
-                </p>
-              </div>
-              
-              <div className="bg-white rounded-lg shadow-md p-8">
-                <form onSubmit={handleSubmit} className="space-y-6">
-                  <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-                    <div>
-                      <label htmlFor="nome" className="block text-sm font-medium text-gray-700 mb-2">
-                        Nome Completo *
-                      </label>
-                      <input
-                        type="text"
-                        id="nome"
-                        name="nome"
-                        required
-                        value={formData.nome}
-                        onChange={handleChange}
-                        className="w-full p-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500 transition-colors"
-                        placeholder="Seu nome completo"
-                      />
-                    </div>
-                    
-                    <div>
-                      <label htmlFor="telefone" className="block text-sm font-medium text-gray-700 mb-2">
-                        Telefone *
-                      </label>
-                      <input
-                        type="tel"
-                        id="telefone"
-                        name="telefone"
-                        required
-                        value={formData.telefone}
-                        onChange={handleChange}
-                        className="w-full p-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500 transition-colors"
-                        placeholder="(11) 99999-9999"
-                      />
-                    </div>
-                  </div>
+          <div className="mt-16" data-aos="fade-up">
+            <h3 className="text-center text-xs font-semibold uppercase tracking-[0.22em] text-gray-500">
+              Nossos valores
+            </h3>
+          </div>
 
-                  <div>
-                    <label htmlFor="email" className="block text-sm font-medium text-gray-700 mb-2">
-                      E-mail *
-                    </label>
-                    <input
-                      type="email"
-                      id="email"
-                      name="email"
-                      required
-                      value={formData.email}
-                      onChange={handleChange}
-                      className="w-full p-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500 transition-colors"
-                      placeholder="seu@email.com"
-                    />
-                  </div>
-
-                  <CustomContactFields
-                    fields={theme.contactFormFields}
-                    values={customFieldsData}
-                    onChange={(fieldId, value) => {
-                      setCustomFieldsData(prev => ({
-                        ...prev,
-                        [fieldId]: value
-                      }));
-                    }}
-                  />
-
-                  {/* Status Messages */}
-                  {status === 'success' && (
-                    <div className="flex items-center space-x-2 p-3 bg-green-50 border border-green-200 text-green-700 rounded-lg">
-                      <Check size={20} />
-                      <span>Solicitação enviada com sucesso! Entraremos em contato em breve.</span>
-                    </div>
-                  )}
-
-                  {status === 'error' && (
-                    <div className="flex items-center space-x-2 p-3 bg-red-50 border border-red-200 text-red-700 rounded-lg">
-                      <AlertCircle size={20} />
-                      <span>Erro ao enviar solicitação. Tente novamente ou entre em contato por telefone.</span>
-                    </div>
-                  )}
-
-                  <button
-                    type="submit"
-                    disabled={isLoading}
-                    className={`w-full flex items-center justify-center space-x-2 py-3 px-6 rounded-lg font-medium transition-colors ${
-                      isLoading
-                        ? 'bg-gray-400 cursor-not-allowed'
-                        : 'bg-blue-600 hover:bg-blue-700 text-white'
-                    }`}
+          <div className="mt-8 grid gap-6 sm:grid-cols-2 lg:grid-cols-3">
+            {valores.map((valor, index) => {
+              const Icone = valor.Icone;
+              return (
+                <div
+                  key={valor.titulo}
+                  className="group h-full rounded-[28px] border border-gray-200/80 bg-white p-7 shadow-[0_16px_50px_rgba(15,23,42,0.06)] transition-transform duration-300 hover:-translate-y-1"
+                  data-aos="fade-up"
+                  data-aos-delay={index * 70}
+                >
+                  <div
+                    className="flex h-12 w-12 items-center justify-center rounded-2xl"
+                    style={{ backgroundColor: `${theme.primaryColor}14`, color: theme.primaryColor }}
                   >
-                    <Send size={20} />
-                    <span>{isLoading ? 'Enviando...' : 'Solicitar Contato'}</span>
-                  </button>
-                </form>
+                    <Icone className="h-6 w-6" />
+                  </div>
+                  <h4 className="mt-5 text-lg font-bold text-gray-950">{valor.titulo}</h4>
+                  <p className="mt-2 text-sm leading-7 text-gray-600">{valor.descricao}</p>
+                </div>
+              );
+            })}
+          </div>
+        </div>
+      </section>
+
+      {/* CTA */}
+      <section className="px-4 py-16 sm:px-6 sm:py-20 lg:px-8">
+        <div className="container mx-auto">
+          <div
+            className="relative overflow-hidden rounded-[40px] px-8 py-14 text-center shadow-[0_30px_120px_rgba(15,23,42,0.18)] sm:px-16 sm:py-20"
+            style={{ background: heroGradient }}
+            data-aos="zoom-in"
+          >
+            <div className="pointer-events-none absolute -left-20 -top-20 h-64 w-64 rounded-full bg-white/10 blur-3xl" />
+            <div className="pointer-events-none absolute bottom-[-6rem] right-[-4rem] h-80 w-80 rounded-full bg-black/10 blur-3xl" />
+
+            <div className="relative">
+              <h2 className="mx-auto max-w-3xl text-3xl font-black leading-tight text-white sm:text-4xl lg:text-5xl">
+                Encontre o imóvel dos seus sonhos em Vilhena - RO
+              </h2>
+              <p className="mx-auto mt-5 max-w-2xl text-base leading-8 text-white/90 sm:text-lg">
+                Explore nosso portfólio completo e conte com uma equipe que acompanha você em cada etapa da negociação.
+              </p>
+              <div className="mt-10 flex flex-col items-center justify-center gap-4 sm:flex-row">
+                <Link
+                  to="/imoveis"
+                  className="inline-flex items-center justify-center gap-3 rounded-full bg-white px-8 py-4 text-base font-semibold text-gray-950 shadow-[0_18px_40px_rgba(15,23,42,0.25)] transition-transform duration-300 hover:scale-[1.03]"
+                >
+                  Ver todos os imóveis
+                  <ArrowRight size={18} />
+                </Link>
+                <Link
+                  to="/contato"
+                  className="inline-flex items-center justify-center gap-3 rounded-full border border-white/25 bg-white/10 px-8 py-4 text-base font-semibold text-white backdrop-blur-md transition-colors duration-300 hover:bg-white/20"
+                >
+                  Falar com um corretor
+                </Link>
               </div>
             </div>
           </div>
-        </section>
-      </main>
-      
+        </div>
+      </section>
     </div>
   );
 }

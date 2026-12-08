@@ -1,6 +1,6 @@
 import React from 'react';
 import { Link, useLocation } from 'react-router-dom';
-import { Home, Building2, Menu, X, BookOpen } from 'lucide-react';
+import { Home, Building2, Menu, X, BookOpen, Users } from 'lucide-react';
 import { useState } from 'react';
 import { useTheme } from '../contexts/ThemeContext';
 
@@ -51,6 +51,13 @@ export function Header() {
               <BookOpen size={18} />
               <span>Blog</span>
             </Link>
+            <Link 
+              to="/sobre-nos" 
+              className={`flex items-center space-x-1 font-medium transition-colors ${isActive('/sobre-nos')}`}
+            >
+              <Users size={18} />
+              <span>Sobre Nós</span>
+            </Link>
           </nav>
 
           {/* Mobile Menu Button */}
@@ -90,6 +97,14 @@ export function Header() {
               >
                 <BookOpen size={18} />
                 <span>Blog</span>
+              </Link>
+              <Link 
+                to="/sobre-nos" 
+                className={`flex items-center space-x-2 font-medium transition-colors ${isActive('/sobre-nos')}`}
+                onClick={() => setIsMenuOpen(false)}
+              >
+                <Users size={18} />
+                <span>Sobre Nós</span>
               </Link>
               </nav>
             </div>

@@ -1,10 +1,77 @@
 <!doctype html>
-<html lang="en">
+<html lang="pt-BR">
   <head>
     <meta charset="UTF-8" />
     <link rel="icon" type="image/x-icon" href="/favicon.ico" id="favicon" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>ImóvelPro</title>
+    <meta
+      name="description"
+      content="Imobiliária Geane Paula, a melhor imobiliária de Vilhena - RO. Imóveis para venda e locação, com atendimento consultivo e mais de 15 anos de experiência."
+    />
+    <title>Geane Paula Imobiliaria</title>
+
+    <!--
+      Dados estruturados (Schema.org) para o Google.
+      Ajudam o Google a entender a estrutura do site e a exibir sitelinks
+      (atalhos para Imóveis, Sobre Nós, Contato) nos resultados de busca.
+    -->
+    <script type="application/ld+json">
+      {
+        "@context": "https://schema.org",
+        "@graph": [
+          {
+            "@type": "RealEstateAgent",
+            "@id": "https://geanepaulaimobiliaria.com.br/#organization",
+            "name": "Geane Paula Imobiliária",
+            "url": "https://geanepaulaimobiliaria.com.br/",
+            "description": "Imobiliária em Vilhena - RO com mais de 15 anos de atuação, especializada em venda e locação de imóveis.",
+            "areaServed": {
+              "@type": "City",
+              "name": "Vilhena"
+            },
+            "address": {
+              "@type": "PostalAddress",
+              "addressLocality": "Vilhena",
+              "addressRegion": "RO",
+              "addressCountry": "BR"
+            }
+          },
+          {
+            "@type": "WebSite",
+            "@id": "https://geanepaulaimobiliaria.com.br/#website",
+            "url": "https://geanepaulaimobiliaria.com.br/",
+            "name": "Geane Paula Imobiliária",
+            "inLanguage": "pt-BR",
+            "publisher": { "@id": "https://geanepaulaimobiliaria.com.br/#organization" }
+          },
+          {
+            "@type": "SiteNavigationElement",
+            "name": "Início",
+            "url": "https://geanepaulaimobiliaria.com.br/"
+          },
+          {
+            "@type": "SiteNavigationElement",
+            "name": "Imóveis",
+            "url": "https://geanepaulaimobiliaria.com.br/imoveis"
+          },
+          {
+            "@type": "SiteNavigationElement",
+            "name": "Blog",
+            "url": "https://geanepaulaimobiliaria.com.br/blog"
+          },
+          {
+            "@type": "SiteNavigationElement",
+            "name": "Sobre Nós",
+            "url": "https://geanepaulaimobiliaria.com.br/sobre-nos"
+          },
+          {
+            "@type": "SiteNavigationElement",
+            "name": "Contato",
+            "url": "https://geanepaulaimobiliaria.com.br/contato"
+          }
+        ]
+      }
+    </script>
   </head>
   <body>
     <div id="root"></div>
