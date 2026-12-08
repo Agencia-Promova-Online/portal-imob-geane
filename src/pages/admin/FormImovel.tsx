@@ -12,7 +12,7 @@ export function FormImovel() {
   const { theme } = useTheme();
   const navigate = useNavigate();
   const { id } = useParams();
-  const { addImovel, updateImovel, getImovelById, imoveis, isLoading: imoveisLoading, isInitialized } = useImoveis();
+  const { addImovel, updateImovel, getImovelById } = useImoveis();
   const isEditing = Boolean(id);
 
   const reportDebug = (_hypothesisId: string, _msg: string, _data: Record<string, unknown> = {}) => {};
@@ -56,6 +56,11 @@ export function FormImovel() {
   const [novoCampo, setNovoCampo] = useState({ nome: '', valor: '' });
 
   const [isLoading, setIsLoading] = useState(false);
+  // Guarda qual imóvel já foi carregado no formulário. Evita que o efeito de
+  // carregamento rode novamente e sobrescreva o que o usuário editou.
+  const [hydratedId, setHydratedId] = useState<string | null>(null);
+  const [loadError, setLoadError] = useState<string | null>(null);
+  const [successMessage, setSuccessMessage] = useState<string | null>(null);
 
   // Atualizar título da página
   React.useEffect(() => {
@@ -67,77 +72,105 @@ export function FormImovel() {
     };
   }, [isEditing, theme.siteName]);
 
-  // Carregar dados do imóvel para edição
+  // Carregar dados do imóvel para edição, uma única vez por id. Sem esta trava o
+  // efeito roda a cada render (getImovelById muda de identidade) e desfaz as
+  // alterações do usuário antes de salvar.
+  const getImovelByIdRef = React.useRef(getImovelById);
+  getImovelByIdRef.current = getImovelById;
+
   useEffect(() => {
+    if (!isEditing || !id) return;
+    if (hydratedId === id) return;
+
+    let cancelled = false;
+
     const loadImovelForEdit = async () => {
-      if (isEditing && id && isInitialized && !imoveisLoading) {
-        console.log('FormImovel - Carregando imóvel para edição, ID:', id);
-        console.log('FormImovel - Total de imóveis disponíveis:', imoveis.length);
-        console.log('FormImovel - IDs dos imóveis:', imoveis.map(i => ({ id: i.id, titulo: i.titulo })));
-        
-        try {
-          const imovel = await getImovelById(id);
-          console.log('FormImovel - Imóvel encontrado para edição:', imovel);
-          
-          if (imovel) {
-            setFormData({
-              titulo: imovel.titulo,
-              descricao: imovel.descricao,
-              metros_quadrados: imovel.metros_quadrados,
-              area_privativa: imovel.area_privativa || 0,
-              area_total: imovel.area_total ?? imovel.metros_quadrados,
-              unidade_area: imovel.unidade_area || 'm²',
-              valor: imovel.valor,
-              valor_venda_na: imovel.valor_venda_na || false,
-              valor_aluguel: imovel.valor_aluguel || 0,
-              valor_aluguel_na: imovel.valor_aluguel_na || false,
-              condominio: imovel.condominio || 0,
-              condominio_na: imovel.condominio_na || false,
-              iptu: imovel.iptu || 0,
-              iptu_na: imovel.iptu_na || false,
-              quartos: imovel.quartos,
-              banheiros: imovel.banheiros,
-              garagem: imovel.garagem,
-              tipo: imovel.tipo,
-              bairro: imovel.bairro,
-              cidade: imovel.cidade,
-              estado: imovel.estado,
-              fotos: imovel.fotos,
-              capa: imovel.capa,
-              coverImageId: imovel.coverImageId,
-              link_localizacao: imovel.link_localizacao,
-              link_video: imovel.link_video,
-              campos_visiveis: imovel.campos_visiveis || {
-                quartos: true,
-                banheiros: true,
-                garagem: true,
-                metros_quadrados: true
-              },
-              campos_customizados: imovel.campos_customizados || {}
-            });
-          } else {
-            console.log('FormImovel - Imóvel não encontrado, redirecionando');
-            navigate('/admin');
-          }
-        } catch (error) {
-          console.error('FormImovel - Erro ao carregar imóvel:', error);
-          navigate('/admin');
+      console.log('FormImovel - Carregando imóvel para edição, ID:', id);
+
+      try {
+        const imovel = await getImovelByIdRef.current(id);
+        if (cancelled) return;
+
+        if (!imovel) {
+          setLoadError('Não foi possível carregar o imóvel para edição. Verifique sua conexão e tente novamente.');
+          return;
         }
+
+        setFormData({
+          titulo: imovel.titulo,
+          descricao: imovel.descricao,
+          metros_quadrados: imovel.metros_quadrados,
+          area_privativa: imovel.area_privativa || 0,
+          area_total: imovel.area_total ?? imovel.metros_quadrados,
+          unidade_area: imovel.unidade_area || 'm²',
+          valor: imovel.valor,
+          valor_venda_na: imovel.valor_venda_na || false,
+          valor_aluguel: imovel.valor_aluguel || 0,
+          valor_aluguel_na: imovel.valor_aluguel_na || false,
+          condominio: imovel.condominio || 0,
+          condominio_na: imovel.condominio_na || false,
+          iptu: imovel.iptu || 0,
+          iptu_na: imovel.iptu_na || false,
+          quartos: imovel.quartos,
+          banheiros: imovel.banheiros,
+          garagem: imovel.garagem,
+          tipo: imovel.tipo,
+          bairro: imovel.bairro,
+          cidade: imovel.cidade,
+          estado: imovel.estado,
+          fotos: imovel.fotos,
+          capa: imovel.capa,
+          coverImageId: imovel.coverImageId,
+          link_localizacao: imovel.link_localizacao,
+          link_video: imovel.link_video,
+          campos_visiveis: imovel.campos_visiveis || {
+            quartos: true,
+            banheiros: true,
+            garagem: true,
+            metros_quadrados: true
+          },
+          campos_customizados: imovel.campos_customizados || {}
+        });
+        setHydratedId(id);
+      } catch (error) {
+        if (cancelled) return;
+        console.error('FormImovel - Erro ao carregar imóvel:', error);
+        setLoadError('Erro ao carregar o imóvel para edição. Tente novamente.');
       }
     };
-    
-    loadImovelForEdit();
-  }, [id, isEditing, getImovelById, navigate, imoveisLoading, isInitialized, imoveis]);
 
-  // Mostrar loading enquanto carrega dados para edição
-  if (isEditing && (!isInitialized || imoveisLoading)) {
+    loadImovelForEdit();
+
+    return () => {
+      cancelled = true;
+    };
+  }, [id, isEditing, hydratedId]);
+
+  // Mostrar loading apenas até o formulário ser preenchido. Não bloqueia a tela
+  // durante o salvamento, para o usuário ver o botão e a mensagem de sucesso.
+  if (isEditing && hydratedId !== id) {
+    if (loadError) {
+      return (
+        <div className="min-h-screen bg-gray-50 flex items-center justify-center px-4">
+          <div className="max-w-md text-center">
+            <p className="text-gray-700 mb-6">{loadError}</p>
+            <button
+              type="button"
+              onClick={() => navigate('/admin')}
+              className="px-6 py-3 bg-blue-600 text-white rounded-lg hover:bg-blue-700 transition-colors"
+            >
+              Voltar para a listagem
+            </button>
+          </div>
+        </div>
+      );
+    }
+
     return (
       <div className="min-h-screen bg-gray-50 flex items-center justify-center">
         <div className="text-center">
           <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-blue-600 mx-auto mb-4"></div>
-          <p className="text-gray-600">
-            {!isInitialized ? 'Carregando dados...' : 'Carregando imóvel para edição...'}
-          </p>
+          <p className="text-gray-600">Carregando imóvel para edição...</p>
         </div>
       </div>
     );
@@ -314,12 +347,13 @@ export function FormImovel() {
         console.log('Novo imóvel criado:', novoImovel);
       }
 
-      // Aguardar um pouco para garantir que foi salvo
-      await new Promise(resolve => setTimeout(resolve, 500));
+      const mensagem = isEditing ? 'Imóvel atualizado com sucesso!' : 'Imóvel cadastrado com sucesso!';
+      setSuccessMessage(mensagem);
+      setIsLoading(false);
 
       console.log('FormImovel - Navegando para /admin');
       reportDebug('D', 'form-imovel:navigate:admin');
-      navigate('/admin');
+      window.setTimeout(() => navigate('/admin'), 900);
     } catch (error) {
       console.error('Erro ao salvar imóvel:', error);
       reportDebug('D', 'form-imovel:submit:error', {
@@ -348,6 +382,12 @@ export function FormImovel() {
             {isEditing ? 'Editar Imóvel' : 'Novo Imóvel'}
           </h1>
         </div>
+
+        {successMessage && (
+          <div className="mb-6 flex items-center rounded-lg border border-green-200 bg-green-50 px-4 py-3 text-green-800">
+            {successMessage}
+          </div>
+        )}
 
         <form onSubmit={handleSubmit} className="space-y-8">
           {/* Informações Básicas */}

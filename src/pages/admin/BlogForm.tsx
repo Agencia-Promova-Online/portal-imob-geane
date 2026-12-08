@@ -26,6 +26,8 @@ export function BlogForm() {
 
   const [tagInput, setTagInput] = useState('');
   const [isLoading, setIsLoading] = useState(false);
+  const [isHydrated, setIsHydrated] = useState(!isEditing);
+  const [successMessage, setSuccessMessage] = useState<string | null>(null);
   const [showPreview, setShowPreview] = useState(false);
   const [coverImage, setCoverImage] = useState<ImageFile[]>([]);
   const [isCoverUploading, setIsCoverUploading] = useState(false);
@@ -87,10 +89,13 @@ export function BlogForm() {
       };
       setCoverImage([imageFile]);
     }
+
+    setIsHydrated(true);
   }, [id, isEditing, getPostById, navigate, blogLoading, isInitialized]);
 
-  // Mostrar loading enquanto carrega dados para edição
-  if (isEditing && (!isInitialized || blogLoading)) {
+  // Mostrar loading apenas até o formulário ser preenchido. Não bloqueia a tela
+  // durante o salvamento, para o usuário ver o botão e a mensagem de sucesso.
+  if (isEditing && !isHydrated) {
     return (
       <div className="min-h-screen bg-gray-50 flex items-center justify-center">
         <div className="text-center">
@@ -178,8 +183,11 @@ export function BlogForm() {
         await addPost(formData);
       }
 
+      setSuccessMessage(isEditing ? 'Artigo atualizado com sucesso!' : 'Artigo criado com sucesso!');
+      setIsLoading(false);
+
       console.log('BlogForm - Navegando para /admin/blog');
-      navigate('/admin/blog');
+      window.setTimeout(() => navigate('/admin/blog'), 900);
     } catch (error) {
       console.error('Erro ao salvar artigo:', error);
       const message = error instanceof Error ? error.message : 'erro desconhecido';
@@ -205,6 +213,11 @@ export function BlogForm() {
   return (
     <div className="bg-gray-50">
       <div className="container mx-auto px-4 sm:px-6 lg:px-8 py-8">
+        {successMessage && (
+          <div className="mb-6 flex items-center rounded-lg border border-green-200 bg-green-50 px-4 py-3 text-green-800">
+            {successMessage}
+          </div>
+        )}
         {/* Header */}
         <div className="flex items-center justify-between mb-8">
           <div className="flex items-center space-x-4">

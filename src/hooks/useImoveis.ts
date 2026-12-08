@@ -780,7 +780,8 @@ export function useImoveis() {
       
       const { supabase } = await import('../lib/supabase');
       
-      const { data, error } = await supabase
+      const { data, error } = await withTimeout(
+        supabase
         .from('imoveis')
         .select(`
           *,
@@ -796,7 +797,10 @@ export function useImoveis() {
           )
         `)
         .eq('id', id)
-        .single();
+        .single(),
+        SUPABASE_MUTATION_TIMEOUT_MS,
+        'Tempo limite ao carregar o imóvel (Supabase). Tente novamente.'
+      );
       
       if (error) {
         console.error('useImoveis - Erro ao buscar imóvel por ID:', error);
