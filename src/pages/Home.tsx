@@ -63,13 +63,20 @@ const futureHomeTopics = [
 
 function WhatsAppLogo() {
   return (
-    <svg viewBox="0 0 32 32" className="h-7 w-7 sm:h-8 sm:w-8" aria-hidden="true">
-      <rect x="3" y="3" width="26" height="26" rx="4" fill="none" stroke="currentColor" strokeWidth="2.5" />
-      <path
-        d="M16 8.2c-4.2 0-7.6 3.2-7.6 7.2 0 1.4.4 2.7 1.2 3.9l-.8 4 4.1-1.1c1.1.6 2.2.9 3.4.9 4.2 0 7.6-3.2 7.6-7.2s-3.4-7.7-7.9-7.7zm4.5 10.3c-.2.6-1.2 1.1-1.7 1.2-.5.1-1.1.2-3.5-.7-2.9-1.1-4.8-3.8-4.9-4-.1-.2-1.2-1.5-1.2-2.9 0-1.4.7-2 1-2.2.2-.2.5-.3.7-.3h.5c.2 0 .4 0 .6.5.2.6.8 2 .9 2.1.1.2.1.4 0 .6-.1.2-.2.4-.4.5-.2.2-.3.3-.5.5-.2.2-.4.4-.2.7.2.3 1 1.6 2.2 2.5 1.5 1.1 2.7 1.4 3.1 1.5.3.1.5.1.7-.1.2-.2.9-.9 1.1-1.2.2-.3.5-.3.8-.2.3.1 1.9.9 2.2 1.1.3.1.5.2.6.4.1.1.1.8-.1 1.3z"
-        fill="currentColor"
-      />
-    </svg>
+    <svg xmlns="http://www.w3.org/2000/svg" width="1em" height="1em" viewBox="0 0 24 24">
+	<path d="M0 0h24v24H0z" fill="none" />
+	<g fill="none">
+		<g clip-path="url(#SVGXv8lpc2Y)">
+			<path fill="currentColor" fill-rule="evenodd" d="M17.415 14.382c-.298-.149-1.759-.867-2.031-.967s-.47-.148-.669.15c-.198.297-.767.966-.94 1.164c-.174.199-.347.223-.644.075c-.297-.15-1.255-.463-2.39-1.475c-.883-.788-1.48-1.761-1.653-2.059c-.173-.297-.019-.458.13-.606c.134-.133.297-.347.446-.52s.198-.298.297-.497c.1-.198.05-.371-.025-.52c-.074-.149-.668-1.612-.916-2.207c-.241-.579-.486-.5-.668-.51c-.174-.008-.372-.01-.57-.01s-.52.074-.792.372c-.273.297-1.04 1.016-1.04 2.479c0 1.462 1.064 2.875 1.213 3.074s2.095 3.2 5.076 4.487c.71.306 1.263.489 1.694.625c.712.227 1.36.195 1.872.118c.57-.085 1.758-.719 2.006-1.413s.247-1.289.173-1.413s-.272-.198-.57-.347m-5.422 7.403h-.004a9.87 9.87 0 0 1-5.032-1.378l-.36-.214l-3.742.982l.999-3.648l-.235-.374a9.86 9.86 0 0 1-1.511-5.26c.002-5.45 4.436-9.884 9.889-9.884a9.8 9.8 0 0 1 6.988 2.899a9.82 9.82 0 0 1 2.892 6.992c-.002 5.45-4.436 9.885-9.884 9.885m8.412-18.297A11.82 11.82 0 0 0 11.992 0C5.438 0 .102 5.335.1 11.892a11.86 11.86 0 0 0 1.587 5.945L0 24l6.304-1.654a11.9 11.9 0 0 0 5.684 1.448h.005c6.554 0 11.89-5.335 11.892-11.893a11.82 11.82 0 0 0-3.48-8.413" clip-rule="evenodd" />
+		</g>
+		<defs>
+			<clipPath id="SVGXv8lpc2Y">
+				<path fill="#fff" d="M0 0h24v24H0z" />
+			</clipPath>
+		</defs>
+	</g>
+</svg>
+
   );
 }
 
@@ -295,7 +302,7 @@ export function Home() {
           <div className="mb-10 flex flex-col items-center justify-center gap-4 text-center lg:flex-row lg:items-center lg:justify-center" data-aos="fade-up">
             <div>
               <div className="text-xs font-semibold uppercase tracking-[0.22em] text-gray-500">Imóveis em destaque</div>
-              <h2 className="mt-3 text-[60px] font-bold text-white">NOSSOS IMÓVEIS</h2>
+              <h2 className="mt-3 text-[30px] font-bold text-white">NOSSOS IMÓVEIS</h2>
             <p className="max-w-2xl text-[20px] leading-7 text-white">
              Navegue em nosso site e descubra o LAR perfeito para você!
             </p>
@@ -318,7 +325,7 @@ export function Home() {
           <div className="mt-10 flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between rounded-[30px] border border-gray-200/80 bg-white px-6 py-5 shadow-[0_20px_60px_rgba(15,23,42,0.07)]" data-aos="fade-up">
             <div>
               <div className="text-sm font-semibold text-gray-950">Mais de {featuredImoveis.length} imóveis cadastrados...</div>
-              <div className="mt-1 text-[40px] text-[#002690] font-bold">MAIS DE 10 ANOS REALIZANDO SONHOS</div>
+              <div className="mt-1 text-[30px] text-[#002690] font-bold">MAIS DE 10 ANOS REALIZANDO SONHOS</div>
             </div>
             <Link
               to="/imoveis"
@@ -354,10 +361,10 @@ export function Home() {
         <div className="container mx-auto px-4 sm:px-6 lg:px-8">
           <div className="mx-auto max-w-5xl text-center" data-aos="fade-up">
             <h2 className="text-3xl font-black uppercase tracking-tight text-[#101019] sm:text-5xl">
-              Conheca a sua futura casa
+              Sua futura casa está aqui
             </h2>
             <p className="mx-auto mt-5 max-w-2xl text-sm leading-7 text-gray-600 sm:text-base">
-              Cada imovel e pensado para oferecer conforto, sofisticacao e funcionalidade.
+              Cada imóvel e pensado para oferecer conforto, sofisticação e praticidade.
             </p>
           </div>
 
@@ -437,7 +444,7 @@ export function Home() {
                     <WhatsAppLogo />
                   </div>
                   <div className="leading-tight text-[#0b38a6]">
-                    <div className="text-[0.72rem] font-bold uppercase tracking-[0.08em]">Simular com especialista:</div>
+                    <div className="text-[0.72rem] font-bold uppercase tracking-[0.08em]">Simular com corretor:</div>
                     <div className="text-[1.2rem] font-black sm:text-[1.45rem]">Atendimento</div>
                     <div className="text-[1.2rem] font-black sm:text-[1.45rem]">via WhatsApp</div>
                   </div>
@@ -488,7 +495,7 @@ export function Home() {
 
 <section className="w-full bg-[#ff202a]">
         <div className="mx-auto flex w-full max-w-none flex-col items-center justify-center gap-3 px-4 py-5 text-center text-white sm:flex-row sm:gap-6 sm:py-6">
-          <span className="text-[3.4rem] font-bold uppercase sm:text-[3.4rem]">CLIENTES QUE CONFIAM NO NOSSO TRABALHO</span>
+          <span className="text-[30px] font-bold uppercase sm:text-[3.4rem]">CLIENTES QUE CONFIAM NO NOSSO TRABALHO</span>
         </div>
       </section>
 
@@ -500,8 +507,8 @@ export function Home() {
       <section className="py-16 sm:py-20">
         <div className="container mx-auto px-4 sm:px-6 lg:px-8">
           <div className="grid gap-8 lg:grid-cols-[1.05fr_0.95fr]">
-            <div className="rounded-[34px] border border-gray-200/80 bg-white p-6 shadow-[0_24px_90px_rgba(15,23,42,0.08)] sm:p-8" data-aos="fade-right">
-              <div className="text-xs font-semibold uppercase tracking-[0.22em] text-gray-500">Mapa e contato</div>
+            <div className="rounded-[34px] border border-gray-200/80 bg-white p-6 sm:p-8" data-aos="fade-right">
+              <div className="text-xs font-semibold uppercase tracking-[0.22em] text-gray-500">Localização e contato</div>
               <h2 className="mt-3 text-3xl font-bold text-gray-950 sm:text-4xl">Somos a sua imóbiliaria em Vilhena - RO</h2>
               <p className="mt-4 text-sm leading-7 text-gray-600">
                 A Home passa confiança quando deixa claro que existe estrutura física, contato visível e presença real na região.
@@ -539,7 +546,7 @@ export function Home() {
               </div>
             </div>
 
-            <div className="overflow-hidden rounded-[34px] border border-gray-200/80 bg-white shadow-[0_24px_90px_rgba(15,23,42,0.08)]" data-aos="fade-left">
+            <div className="overflow-hidden rounded-[34px] border border-gray-200/80 bg-white" data-aos="fade-left">
               <iframe
                 src={`https://www.google.com/maps?q=${mapQuery}&output=embed`}
                 title="Mapa da imobiliária em Vilhena - RO"
@@ -557,7 +564,7 @@ export function Home() {
           <div className="container mx-auto px-4 sm:px-6 lg:px-8">
             <div className="mb-10 flex flex-col gap-4 lg:flex-row lg:items-end lg:justify-between" data-aos="fade-up">
               <div>
-                <div className="text-[60px] text-[#002a98] font-bold uppercase">Blog</div>
+                <div className="text-[30px] text-[#002a98] font-bold uppercase">Blog</div>
                 <h2 className="mt-3 text-3xl font-bold text-gray-950 sm:text-4xl">Tire suas dúvidas do mercado imóbiliario, sobre:</h2>
               </div>
               <div className="flex flex-wrap gap-2">

@@ -1,4 +1,4 @@
-import React, { createContext, useContext, useState, useEffect, ReactNode } from 'react';
+import React, { createContext, useContext, useState, useEffect, useLayoutEffect, ReactNode } from 'react';
 
 export interface ContactCustomFieldConfig {
   id: string;
@@ -71,6 +71,18 @@ const defaultTheme: ThemeConfig = {
 const GTM_SCRIPT_ID = 'gtm-script';
 const GTM_NOSCRIPT_ID = 'gtm-noscript';
 const GTM_IFRAME_ID = 'gtm-noscript-iframe';
+const THEME_LOAD_TIMEOUT_MS = 10000;
+
+const withTimeout = <T,>(promise: PromiseLike<T>, timeoutMs: number): Promise<T> => {
+  let timer: number | undefined;
+  const timeout = new Promise<T>((_, reject) => {
+    timer = window.setTimeout(() => reject(new Error('Tempo limite ao carregar o tema do site.')), timeoutMs);
+  });
+
+  return Promise.race([Promise.resolve(promise), timeout]).finally(() => {
+    if (timer !== undefined) window.clearTimeout(timer);
+  });
+};
 
 const extractGtmContainerId = (value: string) => {
   const match = value.match(/GTM-[A-Z0-9]+/i);
@@ -105,9 +117,12 @@ export function ThemeProvider({ children }: ThemeProviderProps) {
       const { supabase } = await import('../lib/supabase');
       console.log('ThemeContext - Carregando configurações do Supabase...');
       
-      const { data, error } = await supabase
-        .from('site_config')
-        .select('config_key, config_value, config_type');
+      const { data, error } = await withTimeout(
+        supabase
+          .from('site_config')
+          .select('config_key, config_value, config_type'),
+        THEME_LOAD_TIMEOUT_MS
+      );
 
       if (error) {
         console.error('ThemeContext - Erro ao carregar do Supabase, usando localStorage:', error);
@@ -214,7 +229,7 @@ export function ThemeProvider({ children }: ThemeProviderProps) {
     setIsLoading(false);
   };
 
-  useEffect(() => {
+  useLayoutEffect(() => {
     // Aplicar cores CSS customizadas
     const root = document.documentElement;
     root.style.setProperty('--primary-color', theme.primaryColor);
@@ -368,7 +383,18 @@ export function ThemeProvider({ children }: ThemeProviderProps) {
 
   return (
     <ThemeContext.Provider value={{ theme, updateTheme, resetTheme, isLoading }}>
-      {children}
+      {isLoading ? (
+        <div
+          className="min-h-screen flex items-center justify-center bg-gray-50"
+          role="status"
+          aria-live="polite"
+        >
+          <div className="text-center">
+            <div className="mx-auto mb-4 h-10 w-10 animate-spin rounded-full border-4 border-gray-200 border-t-gray-500" />
+            <p className="text-gray-600">Carregando o site...</p>
+          </div>
+        </div>
+      ) : children}
     </ThemeContext.Provider>
   );
 }

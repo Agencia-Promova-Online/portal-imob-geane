@@ -81,7 +81,7 @@ export function SocialProofCarousel({ items }: { items: SocialProofItem[] }) {
 
   const renderCard = (item: SocialProofItem) => (
     <div className="w-full max-w-md">
-      <div className="rounded-3xl overflow-hidden shadow-xl border border-gray-200/60 bg-white">
+      <div className="rounded-3xl overflow-hidden border border-gray-200/60 bg-white">
         <div className="relative aspect-video bg-gray-100">
           {renderMedia(item)}
         </div>
@@ -99,7 +99,7 @@ export function SocialProofCarousel({ items }: { items: SocialProofItem[] }) {
   return (
     <section className="py-20 relative">
       <div className="container mx-auto px-4 sm:px-6 lg:px-8">
-        <div className="backdrop-blur-xl bg-white/70 border border-gray-200/30 rounded-3xl p-6 sm:p-10 shadow-2xl">
+        <div className="backdrop-blur-xl bg-white/70 border border-gray-200/30 rounded-3xl p-6 sm:p-10">
           <div className="flex flex-col sm:flex-row sm:items-end sm:justify-between gap-4 mb-8">
             <div>
               <div className="inline-flex items-center gap-2 px-4 py-2 rounded-full bg-gray-900 text-white text-sm font-semibold">
@@ -117,7 +117,7 @@ export function SocialProofCarousel({ items }: { items: SocialProofItem[] }) {
               </p>
             </div>
 
-            <div className="inline-flex items-center gap-2 rounded-2xl px-4 py-3 bg-white/70 border border-gray-200/40 shadow-lg">
+            <div className="inline-flex items-center gap-2 rounded-2xl px-4 py-3 bg-white/70 border border-gray-200/40">
               {visibleItems.some(i => i.mediaType === 'video') ? <VideoIcon size={18} className="text-gray-700" /> : <ImageIcon size={18} className="text-gray-700" />}
               <div className="text-sm text-gray-600">
                 {visibleItems.length} ite{visibleItems.length > 1 ? 'ns' : 'm'}
@@ -168,7 +168,7 @@ export function SocialProofCarousel({ items }: { items: SocialProofItem[] }) {
                     <button
                       type="button"
                       onClick={() => setActivePage((prev) => (prev - 1 + pages.length) % pages.length)}
-                      className="absolute -left-3 sm:-left-6 top-1/2 -translate-y-1/2 w-11 h-11 rounded-2xl flex items-center justify-center text-white shadow-lg transition-transform hover:scale-105"
+                      className="absolute -left-3 sm:-left-6 top-1/2 -translate-y-1/2 w-11 h-11 rounded-2xl flex items-center justify-center text-white transition-transform hover:scale-105"
                       style={{ background: `linear-gradient(135deg, ${theme.primaryColor}, ${theme.secondaryColor})` }}
                       aria-label="Anterior"
                     >
@@ -178,7 +178,7 @@ export function SocialProofCarousel({ items }: { items: SocialProofItem[] }) {
                     <button
                       type="button"
                       onClick={() => setActivePage((prev) => (prev + 1) % pages.length)}
-                      className="absolute -right-3 sm:-right-6 top-1/2 -translate-y-1/2 w-11 h-11 rounded-2xl flex items-center justify-center text-white shadow-lg transition-transform hover:scale-105"
+                      className="absolute -right-3 sm:-right-6 top-1/2 -translate-y-1/2 w-11 h-11 rounded-2xl flex items-center justify-center text-white transition-transform hover:scale-105"
                       style={{ background: `linear-gradient(135deg, ${theme.primaryColor}, ${theme.secondaryColor})` }}
                       aria-label="Próximo"
                     >
